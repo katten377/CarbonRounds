@@ -92,6 +92,33 @@ A physical iPhone install requires a legitimate development-signed build via
 Xcode or approved distribution through Apple; no signing credentials or
 personal identifiers are committed.
 
+## Install on your own iPhone (free, Mac required)
+
+For personal use, Apple's official Xcode development signing works with a
+free Apple Account (*Personal Team*). You do not need a paid membership for
+testing on your own device.
+
+1. Download the 1.0.0 source from the release. On a Mac with Xcode and
+   XcodeGen, run `cd ios` then `xcodegen generate --spec project.yml`.
+2. Open `CarbonRounds.xcodeproj` in Xcode. Add your own Apple Account in
+   Xcode Settings → Accounts. In the CarbonRounds target's Signing &
+   Capabilities settings, choose your Personal Team and automatic signing.
+   If Xcode reports that the bundle identifier is unavailable, choose your
+   own unique identifier.
+3. Connect and unlock your own iPhone. Choose it as the run destination in
+   Xcode and run the app. Follow Apple's on-device prompts if required.
+4. A free Personal Team provisioning profile expires after seven days.
+   Rebuild/reinstall using Xcode before it expires. Apple also limits
+   the number of apps and device registrations for free provisioning.
+
+The release's unsigned iPhoneOS .app.zip is a build-only artifact, not an
+installable IPA. The separate simulator ZIP runs only in an iPhone
+Simulator. Physical-device installation has not been tested for this
+release. Never share your Apple Account credentials with the project.
+
+[Apple: Developer account and Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account) ·
+[Apple: Distributing apps to development devices](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
+
 ## Primary technical references
 
 - [Public Codeforces API](https://codeforces.com/apiHelp/)
