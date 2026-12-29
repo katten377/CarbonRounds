@@ -93,10 +93,15 @@ private final class LocalDeliveryHistory: @unchecked Sendable {
 /// Serializes reconciliations, even when multiple SwiftUI tasks update in parallel. The last
 /// queued settings snapshot wins. Existing valid requests are preserved; changed text/times
 /// are updated under the same ID. Pending requests belonging to other features are untouched.
+public struct NotificationReconciliation: Equatable, Sendable {
+    public let count: Int
+    public let truncated: Bool
+}
+
 public actor NotificationScheduler {
     private let backend: any NotificationBackend
     private let deliveryHistory: LocalDeliveryHistory?
-    private var tail: Task<Int, Error>?
+    private var tail: Task<NotificationReconciliation, Error>?
     private var generation = 0
 
     public init(backend: any NotificationBackend) {
@@ -121,12 +126,17 @@ public actor NotificationScheduler {
 
     public func reconcile(contests: [Contest], settings: AppSettings,
                           now: Date = Date(), calendar: Calendar = .current) async throws -> Int {
+        try await reconcileDetailed(contests: contests, settings: settings, now: now, calendar: calendar).count
+    }
+
+    public func reconcileDetailed(contests: [Contest], settings: AppSettings,
+                                  now: Date = Date(), calendar: Calendar = .current) async throws -> NotificationReconciliation {
         let predecessor = tail
         let backend = self.backend
         let history = self.deliveryHistory
         generation += 1
         let revision = generation
-        let task = Task<Int, Error> {
+        let task = Task<NotificationReconciliation, Error> {
             if let predecessor { _ = try? await predecessor.value }
             return try await Self.apply(backend: backend, contests: contests,
                                         settings: settings, now: now, calendar: calendar, history: history)
@@ -138,24 +148,26 @@ public actor NotificationScheduler {
 
     private nonisolated static func apply(backend: any NotificationBackend,
                                            contests: [Contest], settings: AppSettings,
-                                           now: Date, calendar: Calendar, history: LocalDeliveryHistory?) async throws -> Int {
+                                           now: Date, calendar: Calendar, history: LocalDeliveryHistory?) async throws -> NotificationReconciliation {
         let pending = await backend.pending()
         let own = pending.filter { NotificationPlanner.isScheduledID($0.id) }
         let delivered = await backend.deliveredIDs()
         let knownDelivered = delivered.union(history?.remember(delivered, now: now) ?? [])
         let authorization = await backend.authorizationStatus()
         guard settings.notificationsEnabled, authorization.allowsScheduling else {
-            await backend.removePending(ids: own.map(\.id))
-            await backend.removeDelivered(ids: delivered.filter(NotificationPlanner.isScheduledID).sorted())
-            return 0
+            let isOwned: (String) -> Bool = { NotificationPlanner.isScheduledID($0) || $0 == NotificationPlanner.testID }
+            await backend.removePending(ids: pending.map(\.id).filter(isOwned))
+            await backend.removeDelivered(ids: delivered.filter(isOwned).sorted())
+            return NotificationReconciliation(count: 0, truncated: false)
         }
 
         // Keep 4 slots in reserve and never let this planner displace unrelated pending requests.
         let otherCount = pending.count - own.count
         let capacity = max(0, min(NotificationPlanner.maximumOwnedPending, 64 - otherCount))
-        let plan = NotificationPlanner.makePlan(contests: contests, settings: settings,
+        let result = NotificationPlanner.makePlanDetailed(contests: contests, settings: settings,
                                                  now: now, calendar: calendar,
                                                  alreadyDelivered: knownDelivered, capacity: capacity)
+        let plan = result.requests
         let desiredIDs = Set(plan.map(\.id))
         await backend.removePending(ids: own.filter { !desiredIDs.contains($0.id) }.map(\.id))
 
@@ -194,10 +206,25 @@ public actor NotificationScheduler {
             }
         }
         if let failure { throw failure }
-        return plan.count
+        return NotificationReconciliation(count: plan.count, truncated: result.truncated)
     }
 
     public func testNotification() async throws {
+        let predecessor = tail
+        let backend = self.backend
+        generation += 1
+        let revision = generation
+        let task = Task<NotificationReconciliation, Error> {
+            if let predecessor { _ = try? await predecessor.value }
+            try await Self.scheduleTest(backend: backend)
+            return NotificationReconciliation(count: 0, truncated: false)
+        }
+        tail = task
+        defer { if generation == revision { tail = nil } }
+        _ = try await task.value
+    }
+
+    private nonisolated static func scheduleTest(backend: any NotificationBackend) async throws {
         guard await backend.authorizationStatus().allowsScheduling else {
             throw NotificationSchedulerError.notAuthorized
         }

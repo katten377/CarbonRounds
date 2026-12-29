@@ -62,7 +62,7 @@ artifacts, **not an IPA and not installable on a physical iPhone**.
 - [iPhone 16 Simulator, iOS 18.5 / Xcode 16.4](https://github.com/katten377/CarbonRounds/actions/runs/52517926599):
   25 core tests + 4 UI tests, all 29 passed, no skips. Ten screenshot
   attachments were produced by actual simulator UI tests. Release archive
-  is for x86_64 iPhone Simulator, not a physical iPhone.
+  contains x86_64 and arm64 Simulator slices (the QA execution was on x86_64), not a physical iPhone.
 - [iPhoneOS arm64 device build](https://github.com/katten377/CarbonRounds/actions/runs/52520675042):
   Xcode 16.4, iPhoneOS SDK 18.5, arm64 Mach-O platform IOS, minimum iOS 17.
   The output `CarbonRounds-1.0.0-unsigned-iphoneos-arm64.app.zip` has no code
@@ -136,6 +136,14 @@ Windows cannot run official Xcode. AltStore Classic and Sideloadly document sign
 If you self-install, report the app/Xcode/iOS version, phone model (no serial), and pass/fail for startup, restart, same-identity reinstallation, notification permission, scheduled 30/10-minute reminders while locked, skip/restore, schedule/timezone changes, offline cache, daily summary and Focus. Dynamic Island is not implemented in 1.0.0; test it only when a later release actually implements it. Strip personal data from logs and screenshots.
 
 Похожие открытые проекты, использующие документацию личной сборки (не зависимости CarbonRounds): [YorkNotify](https://github.com/york9675/YorkNotify), [Homejudge](https://github.com/VanshKharb/homejudge), [Matter](https://github.com/current/matter). Ни одно их утверждение не доказывает установку CarbonRounds.
+
+## Кандидат 1.0.1 / Next candidate
+
+Ветка 1.0.1 добавляет WidgetKit-расширение для Live Activity с фирменным графитовым фоном и жёлтым акцентом. Это ещё не опубликованная сборка. Сборка и тесты нового кода на Xcode пока не подтверждены. Перед установкой через Xcode выберите одну Personal Team для приложения и вложенного расширения, а при изменении Bundle Identifier укажите идентификатор виджета с тем же префиксом (например, `<app-id>.widget`). Для запланированного старта нужен iOS 26 и Xcode 26. На более ранних версиях отсчёт запускается при открытом приложении.
+
+Обычные локальные уведомления остаются независимыми; возможен дополнительный системный сигнал. После начала тура iOS может сохранять устаревший отсчёт до следующего открытия приложения или решения системы. Реальная установка и доставка уведомлений на физическом iPhone ещё не проверены.
+
+The 1.0.1 candidate adds a WidgetKit Live Activity extension (graphite and the brand's amber mark); it is not the published 1.0.0 release. Use the same Personal Team for both targets and a nested widget bundle identifier. Scheduled activities need iOS 26 and Xcode 26. Ordinary local reminders are independent, and expiration or physical-device behavior is not guaranteed without testing.
 
 ## Primary technical references
 

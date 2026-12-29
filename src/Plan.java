@@ -40,7 +40,8 @@ final class Plan {
         if(!enabled) return;
         for(Round r:rounds) {
             if(r.start<=now || skip.contains(""+r.id)) continue;
-            if(r.local(zone).toLocalDate().equals(date)) today.add(r);
+            final boolean isToday=r.local(zone).toLocalDate().equals(date);
+            if(isToday) today.add(r);
             long countdown=r.start-30*MIN;
             if(countdown>now) next=Math.min(next,countdown);
             else {
@@ -63,7 +64,7 @@ final class Plan {
                     .atZone(zone).toInstant().toEpochMilli();
             if(summary>now && summary<r.start && !sent.contains("day:"+r.local(zone).toLocalDate()))
                 next=Math.min(next,summary);
-            if(summary<=now && now-summary<60*MIN && today.contains(r) && !sent.contains(day))
+            if(summary<=now && now-summary<60*MIN && isToday && !sent.contains(day))
                 digest=true;
         }
     }

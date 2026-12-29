@@ -2,9 +2,12 @@ name: CarbonRounds iPhone (unsigned device build)
 on:
   workflow_dispatch:
   push:
-    branches:
-      - ios-native-1.0.0
     paths:
+      - "ios/**"
+      - ".github/workflows/ios-device-unsigned.yml"
+  pull_request:
+    paths:
+      - "ios/**"
       - ".github/workflows/ios-device-unsigned.yml"
 permissions:
   contents: read
@@ -15,6 +18,12 @@ jobs:
   device:
     if: github.event.repository.private == false
     runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        xcode: ['16.4', '26.3']
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     timeout-minutes: 20
     defaults:
       run:
@@ -36,6 +45,7 @@ jobs:
           "$RUNNER_TEMP/carbon-xcodegen/xcodegen/bin/xcodegen" --version
           cd "$GITHUB_WORKSPACE/ios"
           "$RUNNER_TEMP/carbon-xcodegen/xcodegen/bin/xcodegen" generate --spec project.yml
+          test -d "$DEVELOPER_DIR"
           xcodebuild -version | tee .build/device-xcode-version.txt
           xcrun --sdk iphoneos --show-sdk-version | tee .build/device-sdk-version.txt
       - name: Compile physical-device Release (no provisioning or signing identity)
@@ -63,10 +73,11 @@ jobs:
           data = plistlib.loads((app / "Info.plist").read_bytes())
           assert data["DTPlatformName"] == "iphoneos"
           assert data["UIDeviceFamily"] == [1]
-          assert data["CFBundleShortVersionString"] == "1.0.0"
+          assert data["CFBundleShortVersionString"]
           assert data["MinimumOSVersion"] == "17.0"
           assert (app / "PrivacyInfo.xcprivacy").is_file()
-          assert b"--ui-testing" not in (app / "CarbonRounds").read_bytes()
+          binary = (app / "CarbonRounds").read_bytes()
+          assert b"--ui-testing" not in binary and b"--liveactivity-qa" not in binary
           keys = ["CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion",
                   "MinimumOSVersion", "UIDeviceFamily", "DTPlatformName", "DTSDKName"]
           print(json.dumps({k: data[k] for k in keys}, indent=2))
@@ -74,20 +85,22 @@ jobs:
           # Apple's linker may add ad-hoc code-directory metadata. This is not
           # a developer/distribution identity or device provisioning profile.
           codesign -dv --verbose=4 "$app" > .build/device-signature-description.txt 2>&1 || true
-          ditto -c -k --sequesterRsrc --keepParent "$app" \
-            .build/CarbonRounds-1.0.0-unsigned-iphoneos-arm64.app.zip
-          shasum -a 256 .build/CarbonRounds-1.0.0-unsigned-iphoneos-arm64.app.zip \
+          python3 tools/verify-widget.py "$app" iphoneos
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")
+          artifact=".build/CarbonRounds-$version-unsigned-iphoneos-arm64.app.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$artifact"
+          shasum -a 256 "$artifact" \
             | tee .build/device-sha256.txt
       - name: Upload unsigned device build QA evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: carbonrounds-ios-unsigned-device-build
+          name: carbonrounds-ios-unsigned-device-build-${{ matrix.xcode }}
           path: |
             ios/.build/device-*.txt
             ios/.build/device-*.json
             ios/.build/device-release.log
-            ios/.build/CarbonRounds-1.0.0-unsigned-iphoneos-arm64.app.zip
+            ios/.build/CarbonRounds-*-unsigned-iphoneos-arm64.app.zip
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

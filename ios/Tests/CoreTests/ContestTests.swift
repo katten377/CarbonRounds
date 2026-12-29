@@ -102,6 +102,24 @@ final class ContestTests: XCTestCase {
         try FileManager.default.removeItem(at: file)
         XCTAssertNil(try store.load())
     }
+    func testCorruptStoreRecoveryPreservesOriginal() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = directory.appendingPathComponent("state.json")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let invalid = Data("invalid-json".utf8)
+        try invalid.write(to: file)
+        let store = LocalStore(fileURL: file)
+        XCTAssertThrowsError(try store.load())
+        try store.backupAndReset()
+        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        let backup = try XCTUnwrap(files.first { $0.lastPathComponent.hasPrefix("state.corrupt.") })
+        XCTAssertEqual(try Data(contentsOf: backup), invalid)
+        let recovered = try XCTUnwrap(store.load())
+        XCTAssertFalse(recovered.settings.notificationsEnabled)
+        XCTAssertTrue(recovered.contests.isEmpty)
+    }
+
     func testSettingsAndLocalStoreRoundTrip() throws {
         let file = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

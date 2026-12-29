@@ -25,6 +25,7 @@ public class Portal extends Activity {
     }
     void listResult(org.json.JSONObject data){
         if(record(p,data,true)){
+            try{Wake.refresh(this);}catch(RuntimeException e){android.util.Log.w("CarbonRounds","Reminder refresh failed",e);}
             title.setText(handle(p));
             if(login || (target>0 && ids(data,"joined").contains(""+target))){
                 finish();
@@ -56,6 +57,16 @@ public class Portal extends Activity {
         p=Wake.prefs(this);
         int id=getIntent().getIntExtra("id",0);
         login=id==-1;target=id;pending=false;
+        if(id>0 && getIntent().getBooleanExtra("fromNotification",false)){
+            Plan.Round match=null;
+            for(Plan.Round r:Sync.cached(this))if(r.id==id){match=r;break;}
+            if(match==null || match.start<=System.currentTimeMillis() || Wake.copy(p,"skip").contains(""+id) ||
+                "Открыть тур".equals(Wake.registrationCaption(this,match))){
+                try{startActivity(Wake.link("contest/"+id));}
+                catch(ActivityNotFoundException e){Toast.makeText(this,"Браузер недоступен",Toast.LENGTH_SHORT).show();}
+                finish();return;
+            }
+        }
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setOnApplyWindowInsetsListener((v,i)->{

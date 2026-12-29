@@ -106,6 +106,14 @@ final class NotificationPlannerTests: XCTestCase {
         XCTAssertEqual(plan.count, 60)
         XCTAssertEqual(plan.first?.fireDate, now.addingTimeInterval(60))
         XCTAssertEqual(plan.last?.fireDate, now.addingTimeInterval(3600))
+        let detail = NotificationPlanner.makePlanDetailed(contests: [round], settings: settings,
+                                                          now: now, calendar: calendar())
+        XCTAssertEqual(detail.requests, plan)
+        XCTAssertTrue(detail.truncated)
+        let none = NotificationPlanner.makePlanDetailed(contests: [round], settings: settings,
+                                                        now: now, calendar: calendar(), capacity: 0)
+        XCTAssertTrue(none.requests.isEmpty)
+        XCTAssertTrue(none.truncated)
     }
     func testCapacityEarliestFirstAndDeterministicTies() {
         let now = date()

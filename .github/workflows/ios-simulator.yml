@@ -2,8 +2,10 @@ name: CarbonRounds iPhone (simulator QA)
 on:
   workflow_dispatch:
   push:
-    branches:
-      - ios-native-1.0.0
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-simulator.yml"
+  pull_request:
     paths:
       - "ios/**"
       - ".github/workflows/ios-simulator.yml"
@@ -17,6 +19,12 @@ jobs:
     if: github.event.repository.private == false
     # Standard public runner; avoid the observed arm64 capacity constraint.
     runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        xcode: ['16.4', '26.3']
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     timeout-minutes: 30
     defaults:
       run:
@@ -38,6 +46,7 @@ jobs:
           "$RUNNER_TEMP/carbon-xcodegen/xcodegen/bin/xcodegen" --version
           cd "$GITHUB_WORKSPACE/ios"
           "$RUNNER_TEMP/carbon-xcodegen/xcodegen/bin/xcodegen" generate --spec project.yml
+          test -d "$DEVELOPER_DIR"
           xcodebuild -version | tee .build/xcode-version.txt
           xcodebuild -project CarbonRounds.xcodeproj -list | tee .build/project.txt
       - name: Select an available iPhone simulator
@@ -84,9 +93,10 @@ jobs:
             -configuration Release -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             -derivedDataPath .build/release CODE_SIGNING_ALLOWED=NO build \
             | tee .build/release.log
-          ditto -c -k --sequesterRsrc --keepParent \
-            .build/release/Build/Products/Release-iphonesimulator/CarbonRounds.app \
-            .build/CarbonRounds-1.0.0-unsigned-simulator.zip
+          app=".build/release/Build/Products/Release-iphonesimulator/CarbonRounds.app"
+          python3 tools/verify-widget.py "$app" iphonesimulator
+          version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")
+          ditto -c -k --sequesterRsrc --keepParent "$app" ".build/CarbonRounds-$version-unsigned-simulator.zip"
       - name: Boot simulator
         env:
           SIMULATOR_UDID: ${{ steps.destination.outputs.udid }}
@@ -122,14 +132,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: carbonrounds-ios-simulator-qa
+          name: carbonrounds-ios-simulator-qa-${{ matrix.xcode }}
           path: |
             ios/.build/*.txt
             ios/.build/*.json
             ios/.build/*.log
             ios/.build/TestResults.xcresult
             ios/.build/screenshots
-            ios/.build/CarbonRounds-1.0.0-unsigned-simulator.zip
+            ios/.build/CarbonRounds-*-unsigned-simulator.zip
           if-no-files-found: warn
           retention-days: 7
           include-hidden-files: true

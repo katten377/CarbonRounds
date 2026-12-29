@@ -16,6 +16,11 @@ public struct PlannedNotification: Equatable, Identifiable, Sendable {
     }
 }
 
+public struct NotificationPlan: Equatable, Sendable {
+    public let requests: [PlannedNotification]
+    public let truncated: Bool
+}
+
 public enum NotificationPlanner {
     public static let reminderPrefix = "carbonrounds.reminder."
     public static let digestPrefix = "carbonrounds.digest."
@@ -40,13 +45,6 @@ public enum NotificationPlanner {
                                      date.year ?? 0, date.month ?? 0, date.day ?? 0)
     }
 
-    private static func timeString(_ date: Date, calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
-    }
 
     /// Creates only future, one-shot notifications, never a repeating empty digest.
     /// No retroactive catch-up alerts: iOS may have already delivered a notification while
@@ -55,8 +53,16 @@ public enum NotificationPlanner {
                                 now: Date = Date(), calendar: Calendar = .current,
                                 alreadyDelivered: Set<String> = [], capacity: Int = maximumOwnedPending)
     -> [PlannedNotification] {
+        makePlanDetailed(contests: contests, settings: settings, now: now, calendar: calendar,
+                         alreadyDelivered: alreadyDelivered, capacity: capacity).requests
+    }
+
+    public static func makePlanDetailed(contests: [Contest], settings: AppSettings,
+                                        now: Date = Date(), calendar: Calendar = .current,
+                                        alreadyDelivered: Set<String> = [], capacity: Int = maximumOwnedPending)
+    -> NotificationPlan {
         let settings = settings.normalized()
-        guard settings.notificationsEnabled, capacity > 0 else { return [] }
+        guard settings.notificationsEnabled else { return NotificationPlan(requests: [], truncated: false) }
         var unique: [Int: Contest] = [:]
         for contest in contests.sorted(by: Contest.chronological) {
             guard contest.id > 0, contest.phase == "BEFORE", !settings.skippedIDs.contains(contest.id),
@@ -64,7 +70,12 @@ public enum NotificationPlanner {
             if unique[contest.id] == nil { unique[contest.id] = contest }
         }
         let upcoming = unique.values.sorted(by: Contest.chronological)
-        let limit = min(capacity, maximumOwnedPending)
+        let limit = max(0, min(capacity, maximumOwnedPending))
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "HH:mm"
+        var truncated = false
         var requests: [PlannedNotification] = []
         var byDay: [Date: [Contest]] = [:]
 
@@ -74,14 +85,18 @@ public enum NotificationPlanner {
         // Only retain the first system-capacity candidates instead of allocating every possible
         // reminder (the Android-compatible interval range contains 10,080 possible offsets).
         func insert(_ request: PlannedNotification) {
-            if requests.count == limit, let last = requests.last, !precedes(request, last) { return }
+            guard limit > 0 else { truncated = true; return }
+            if requests.count == limit, let last = requests.last, !precedes(request, last) {
+                truncated = true; return
+            }
             let index = requests.firstIndex { precedes(request, $0) } ?? requests.endIndex
             requests.insert(request, at: index)
-            if requests.count > limit { requests.removeLast() }
+            if requests.count > limit { requests.removeLast(); truncated = true }
         }
 
         for contest in upcoming {
             guard let start = contest.startDate else { continue }
+            let body = "Начало в \(formatter.string(from: start))"
             for minutes in settings.reminderMinutes {
                 guard let id = reminderID(contest: contest, minutes: minutes),
                       !alreadyDelivered.contains(id) else { continue }
@@ -89,8 +104,9 @@ public enum NotificationPlanner {
                 guard fire > now else { continue }
                 // Offsets are descending, so later candidates for this contest cannot beat
                 // the current horizon when their fire dates are strictly later.
-                if requests.count == limit, let last = requests.last, fire > last.fireDate { break }
-                let body = "Начало в \(timeString(start, calendar: calendar))"
+                if requests.count == limit, let last = requests.last, fire > last.fireDate {
+                    truncated = true; break
+                }
                 insert(PlannedNotification(id: id, fireDate: fire,
                                            title: String(contest.name.prefix(180)), body: body,
                                            contestIDs: [contest.id]))
@@ -116,7 +132,7 @@ public enum NotificationPlanner {
             // contests are visible in the app, and the count remains accurate.
             let displayed = laterRounds.prefix(5).compactMap { contest -> String? in
                 guard let start = contest.startDate else { return nil }
-                return "\(timeString(start, calendar: calendar))  \(contest.name.prefix(180))"
+                return "\(formatter.string(from: start))  \(contest.name.prefix(180))"
             }
             var body = displayed.joined(separator: "\n")
             if laterRounds.count > displayed.count {
@@ -128,6 +144,6 @@ public enum NotificationPlanner {
         }
 
         // The bounded insertion keeps stable order, including simultaneously due rounds.
-        return requests
+        return NotificationPlan(requests: requests, truncated: truncated)
     }
 }

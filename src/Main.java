@@ -24,6 +24,7 @@ public class Main extends Activity {
     ImageButton refreshIcon;
     long started;
     long start, renderDay, nextCheck, nextStart;
+    ZoneId renderZone;
     int bg, ink, soft, gold, line, surface, raised, selected, accent, positive;
     CarbonPalette palette;
     boolean settings, busy, active, dark;
@@ -33,7 +34,7 @@ public class Main extends Activity {
         public void run() {
             if(!active || settings) return;
             if(!busy && System.currentTimeMillis()>=nextCheck){load();return;}
-            if(LocalDate.now().toEpochDay()!=renderDay || System.currentTimeMillis()>=nextStart){render(false);return;}
+            if(!ZoneId.systemDefault().equals(renderZone) || LocalDate.now().toEpochDay()!=renderDay || System.currentTimeMillis()>=nextStart){render(false);return;}
             if(countdown!=null) {
                 long sec=(start-System.currentTimeMillis()+999)/1000;
                 if(sec<=0) {render(false);return;}
@@ -85,7 +86,8 @@ public class Main extends Activity {
             p.edit().remove("recheck").remove("fromCard").apply();
             Account.sync(getApplicationContext(),fromCard,()->{if(active)render(false);});
         }
-        if(!busy && System.currentTimeMillis()-p.getLong("attempt",0)>300000) load();
+        long age=System.currentTimeMillis()-p.getLong("attempt",0);
+        if(!busy && (age<0 || age>=300000)) load();
     }
     protected void onPause() {
         active=false;handler.removeCallbacks(tick);
@@ -222,6 +224,8 @@ public class Main extends Activity {
         nextCheck=System.currentTimeMillis()+300000;
         long now=System.currentTimeMillis(), updated=p.getLong("updated",0);
         ZoneId zone=ZoneId.systemDefault();
+        renderZone=zone;
+        List<Round> rounds=Sync.cached(this);
         if(p.getBoolean("offline",false) || (updated>0 && now-updated>7200000))
             label(body,updated==0?"Не удалось загрузить туры. Проверьте интернет и нажмите ↻.":
                 "Расписание на "+DateTimeFormatter.ofPattern("d MMM, HH:mm",ru).format(Instant.ofEpochMilli(updated).atZone(zone))+". Возможны изменения.",14,soft,false);
@@ -230,7 +234,7 @@ public class Main extends Activity {
         Set<String> skip=copy(p,"skip");
         LocalDate today=LocalDate.now(zone), day=null;
 
-        for(Round r:Sync.cached(this)) {
+        for(Round r:rounds) {
             if(r.start<=now)continue;
             nextStart=Math.min(nextStart,r.start);
             LocalDate d=r.local(zone).toLocalDate();
@@ -262,7 +266,7 @@ public class Main extends Activity {
             TextView timeText=label(meta,time(r),16,muted?soft:ink,true);
             timeText.setFontFeatureSettings("tnum");
             int min=r.seconds/60;
-            String length=((min>=60?min/60+" ч ":"")+(min%60!=0?min%60+" мин":"")).trim();
+            String length=min==0?r.seconds+" с":((min>=60?min/60+" ч ":"")+(min%60!=0?min%60+" мин":"")).trim();
             grow(label(meta,"  ·  "+length,15,soft,false));
             if(muted && Account.joined(p,r.id))label(narrow(340)?item:meta,"Пропущен",13,soft,true);
             name.setOnClickListener(v->open(link("contest/"+r.id)));
@@ -360,10 +364,10 @@ public class Main extends Activity {
                 label(body,"Чтобы напоминания приходили вовремя, разрешите точные сигналы.",15,soft,false);
                 action(body,"Настроить точные сигналы",false,()->open(new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM",Uri.parse("package:"+getPackageName()))));
             }
-            int time=p.getInt("morning",600);
+            int time=safeMorning(p);
             setting("Утренняя сводка",String.format(ru,"%02d:%02d",time/60,time%60),()->
                 new TimePickerDialog(this,dialogStyle(),(v,h,m)->save(p.edit().putInt("morning",60*h+m)),time/60,time%60,true).show());
-            setting("За сколько минут",p.getString("minutes","30, 10"),this::editMinutes);
+            setting("За сколько минут",android.text.TextUtils.join(", ",safeIntervals(p)),this::editMinutes);
             if(Build.VERSION.SDK_INT>=36 && !getSystemService(NotificationManager.class).canPostPromotedNotifications())
                 label(body,"Android не разрешил Live Updates. Отсчёт останется в шторке.",14,soft,false);
             action(body,"Тест уведомлений",false,()->{
@@ -392,7 +396,7 @@ public class Main extends Activity {
                 Account.reset(p);
                 android.webkit.CookieManager.getInstance().removeAllCookies(ok->android.webkit.CookieManager.getInstance().flush());
                 android.webkit.WebStorage.getInstance().deleteAllData();
-                render(false);
+                Wake.refresh(this);render(false);
             });
         }
     }
@@ -426,7 +430,7 @@ public class Main extends Activity {
     void editMinutes() {
         AlertDialog.Builder builder=new AlertDialog.Builder(this,dialogStyle());
         EditText input=new EditText(builder.getContext());
-        input.setText(p.getString("minutes","30, 10"));input.setSingleLine();
+        input.setText(android.text.TextUtils.join(", ",safeIntervals(p)));input.setSingleLine();
         input.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789, ;"));
         input.setRawInputType(android.text.InputType.TYPE_CLASS_TEXT);
         AlertDialog dialog=builder.setTitle("За сколько минут напомнить").setMessage("От 1 до 10 080 минут. Разделяйте значения запятыми.")

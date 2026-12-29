@@ -15,13 +15,17 @@ struct CarbonRoundsApp: App {
             RoundsRoot(model: model)
                 .preferredColorScheme(model.settings.theme.preferredColorScheme)
                 .task(id: scenePhase) {
-                    guard scenePhase == .active else { return }
+                    guard scenePhase == .active else { model.deactivate(); return }
                     await model.activate()
                     while !Task.isCancelled {
                         do { try await Task.sleep(for: .seconds(300)) }
                         catch { return }
                         await model.refreshIfDue()
                     }
+                }
+                .task(id: scenePhase) {
+                    guard scenePhase == .active else { return }
+                    await model.observeLiveActivityAuthorization()
                 }
                 .onReceive(NotificationCenter.default.publisher(
                     for: UIApplication.significantTimeChangeNotification
@@ -50,6 +54,9 @@ struct RoundsRoot: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            #if DEBUG
+            if model.liveActivityQAEnabled { liveActivityQAPanel }
+            #endif
             if screen == .rounds {
                 ScheduleScreen(model: model, theme: theme, openSettings: { screen = .settings })
             } else {
@@ -62,6 +69,23 @@ struct RoundsRoot: View {
         .tint(theme.action)
     }
 
+    #if DEBUG
+    private var liveActivityQAPanel: some View {
+        VStack(spacing: 5) {
+            Text(model.liveActivityQAStatus)
+                .accessibilityIdentifier("liveactivity.qa.status")
+            HStack {
+                Button("Pending") { Task { await model.runLiveActivityQA(.pending) } }
+                    .accessibilityIdentifier("liveactivity.qa.pending")
+                Button("Immediate") { Task { await model.runLiveActivityQA(.immediate) } }
+                    .accessibilityIdentifier("liveactivity.qa.immediate")
+                Button("Cancel") { Task { await model.runLiveActivityQA(.cancel) } }
+                    .accessibilityIdentifier("liveactivity.qa.cancel")
+            }
+        }
+        .padding(8)
+    }
+    #endif
     private var header: some View {
         HStack(spacing: 9) {
             CarbonMark()

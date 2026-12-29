@@ -26,7 +26,8 @@ public class Wake extends BroadcastReceiver {
     static final DateTimeFormatter CLOCK=DateTimeFormatter.ofPattern("HH:mm");
     static SharedPreferences prefs(Context c) {return c.getSharedPreferences("rounds",0);}
     static Set<String> copy(SharedPreferences p,String key) {
-        return new HashSet<>(p.getStringSet(key,Collections.emptySet()));
+        try{return new HashSet<>(p.getStringSet(key,Collections.emptySet()));}
+        catch(ClassCastException e){return new HashSet<>();}
     }
     static boolean precise(Context c) {
         return Build.VERSION.SDK_INT<31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
@@ -69,6 +70,22 @@ public class Wake extends BroadcastReceiver {
 
     static String time(Round r) {return CLOCK.format(r.local(ZoneId.systemDefault()));}
     static String message(Round r){return "Начало в "+time(r);}
+    static String registrationCaption(Context c,Round r) {
+        Registration.State state=Registration.state(prefs(c),r,System.currentTimeMillis());
+        if(Account.joined(prefs(c),r.id))return "Открыть тур";
+        return state==Registration.State.OPEN?"Регистрация":state==Registration.State.UNKNOWN?"Проверить на сайте":"Открыть тур";
+    }
+    static String notificationTitle(Round r) {
+        return r.name.codePointCount(0,r.name.length())>180?r.name.substring(0,r.name.offsetByCodePoints(0,179))+"…":r.name;
+    }
+    static SortedSet<Integer> safeIntervals(SharedPreferences p) {
+        try{return intervals(p.getString("minutes","30, 10"));}
+        catch(IllegalArgumentException|ClassCastException e){return intervals("30, 10");}
+    }
+    static int safeMorning(SharedPreferences p) {
+        try{int n=p.getInt("morning",600);return n>=0&&n<1440?n:600;}
+        catch(ClassCastException e){return 600;}
+    }
     static Intent link(String path) {
         Intent view=new Intent(Intent.ACTION_VIEW,Uri.parse("https://codeforces.com/"+path));
         Bundle tab=new Bundle();
@@ -93,15 +110,16 @@ public class Wake extends BroadcastReceiver {
     }
     static Notification note(Context c,Round r,boolean timer,boolean silent,boolean test) {
         String msg=message(r);
-        Notification.Builder b=base(c,silent?TIMER:CHANNEL,test?TEST_ROUND:r.name,msg)
+        Notification.Builder b=base(c,silent?TIMER:CHANNEL,test?TEST_ROUND:notificationTitle(r),msg)
             .setTimeoutAfter(Math.max(1,r.start-System.currentTimeMillis()));
         if(!test) {
-            Registration.State state=Registration.state(prefs(c),r,System.currentTimeMillis());
-            boolean available=!Account.joined(prefs(c),r.id) &&
-                (state==Registration.State.OPEN||state==Registration.State.UNKNOWN);
-            PendingIntent reg=getActivity(c,r.id,available?Portal.intent(c,r.id):link("contest/"+r.id),FLAGS);
+            b.getExtras().putInt("carbon.actionVersion",1);
+            String caption=registrationCaption(c,r);
+            boolean available=!"Открыть тур".equals(caption);
+            Intent registration=Portal.intent(c,r.id).putExtra("fromNotification",true);
+            PendingIntent reg=getActivity(c,r.id,available?registration:link("contest/"+r.id),FLAGS);
             b.setContentIntent(getActivity(c,r.id,link("contest/"+r.id),FLAGS))
-             .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,available?(state==Registration.State.OPEN?"Регистрация":"Проверить на сайте"):"Открыть тур",reg).build());
+             .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,caption,reg).build());
         }
         if(timer) {
             b.setOnlyAlertOnce(true);
@@ -121,7 +139,8 @@ public class Wake extends BroadcastReceiver {
         NotificationManager n=c.getSystemService(NotificationManager.class);
         for(StatusBarNotification old:n.getActiveNotifications())
             if(old.getId()==2 && old.getTag()!=null && old.getTag().startsWith("-1@")) n.cancel(old.getTag(),2);
-        if(!Island.start(c,sample,false)) n.notify(sample.key(),2,note(c,sample,true,false,true));
+        n.notify(sample.key(),2,note(c,sample,true,false,true));
+        Island.start(c,sample,true);
     }
 
     // Update an existing, still valid notification in place when its
@@ -130,12 +149,17 @@ public class Wake extends BroadcastReceiver {
         if(r==null || r.start<=now)return;
         Notification existing=old.getNotification();
         String text=message(r);
-        boolean titleSame=android.text.TextUtils.equals(r.name,existing.extras.getCharSequence(Notification.EXTRA_TITLE));
+        String title=notificationTitle(r);
+        boolean titleSame=android.text.TextUtils.equals(title,existing.extras.getCharSequence(Notification.EXTRA_TITLE));
         boolean textSame=android.text.TextUtils.equals(text,existing.extras.getCharSequence(Notification.EXTRA_TEXT));
-        if(titleSame && textSame)return;
+        boolean actionSame=existing.extras.getInt("carbon.actionVersion")==1 && existing.actions!=null && existing.actions.length>0 &&
+            android.text.TextUtils.equals(existing.actions[0].title,registrationCaption(c,r));
+        boolean colorSame=existing.color==palette(c).accent;
+        if(titleSame && textSame && actionSame && colorSame)return;
         try {
-            Notification.Builder builder=Notification.Builder.recoverBuilder(c,existing)
-                .setContentTitle(r.name).setContentText(text).setOnlyAlertOnce(true)
+            Notification source=actionSame?existing:note(c,r,old.getId()==2,TIMER.equals(existing.getChannelId()),false);
+            Notification.Builder builder=Notification.Builder.recoverBuilder(c,source)
+                .setContentTitle(title).setContentText(text).setColor(palette(c).accent).setOnlyAlertOnce(true)
                 .setTimeoutAfter(Math.max(1,r.start-now));
             if(old.getId()==1)builder.setStyle(new Notification.BigTextStyle().bigText(text));
             n.notify(old.getTag(),old.getId(),builder.build());
@@ -153,12 +177,17 @@ public class Wake extends BroadcastReceiver {
         Set<String> sent=copy(p,"sent"), skip=copy(p,"skip");
         long now=System.currentTimeMillis();
         ZoneId zone=ZoneId.systemDefault();
-        List<Round> rounds=Sync.cached(c);
-        Plan plan=new Plan(rounds,skip,sent,intervals(p.getString("minutes","30, 10")),
-            p.getInt("morning",600),zone,now,enabled);
+        if(!enabled) {alarm(c,Long.MAX_VALUE);Island.stop(c);n.cancelAll();return;}
+        if(!allowed(c)){Island.stop(c);}
+        List<Round> rounds;
+        try{rounds=Sync.cachedChecked(c);}
+        catch(org.json.JSONException e){
+            p.edit().putBoolean("offline",true).apply();
+            return; // A damaged cache is not proof that all contests were cancelled.
+        }
+        Plan plan=new Plan(rounds,skip,sent,safeIntervals(p),safeMorning(p),zone,now,true);
         alarm(c,plan.next);
-        if(!enabled) {Island.stop(c);n.cancelAll();return;}
-        if(!allowed(c)) return;
+        if(!allowed(c)){Island.stop(c);return;}
         Set<String> live=new HashSet<>(), shown=new HashSet<>();
         Map<String,Round> roundsByKey=new HashMap<>();
         for(Round r:rounds)roundsByKey.put(r.key(),r);
@@ -204,7 +233,11 @@ public class Wake extends BroadcastReceiver {
         }
         if(plan.digest || digestVisible) {
             StringJoiner lines=new StringJoiner("\n");
-            for(Round r:plan.today) lines.add(time(r)+"  "+r.name);
+            int shownCount=Math.min(5,plan.today.size());
+            for(int i=0;i<shownCount;i++) {
+                Round r=plan.today.get(i);lines.add(time(r)+"  "+notificationTitle(r));
+            }
+            if(plan.today.size()>shownCount)lines.add("Ещё "+(plan.today.size()-shownCount));
             String body=lines.toString();
             if(plan.digest || !body.equals(p.getString("summary",""))) {
                 n.notify(plan.day,3,base(c,CHANNEL,"Сегодня на Codeforces",body)
@@ -214,18 +247,21 @@ public class Wake extends BroadcastReceiver {
                 sent.add(plan.day);
             }
         }
+        Set<String> alertedByTimer=new HashSet<>();
         for(Round r:plan.live) {
             boolean alert=Integer.valueOf(30).equals(plan.due.get(r));
             if(r.key().equals(Island.current)){Island.describe(r);continue;}
-            if(!shown.contains(r.key()) || alert) {
-                if(r==plan.live.get(0) && Island.current==null && Island.start(c,r,!alert))continue;
-                n.notify(r.key(),2,note(c,r,true,!alert,false));
-            }
+            if(shown.contains(r.key()))continue;
+            // Keep a standard countdown until the vendor service enters foreground.
+            boolean vendor=r==plan.live.get(0) && Island.current==null && Island.supported();
+            n.notify(r.key(),2,note(c,r,true,vendor||!alert,false));
+            if(vendor)Island.start(c,r,true);
+            else if(alert)alertedByTimer.add(r.key());
         }
         for(Map.Entry<Round,Integer> item:plan.due.entrySet()) {
             Round r=item.getKey();
             String key=r.key()+"/"+item.getValue();
-            if(item.getValue()!=30 || !live.contains(r.key()))
+            if(item.getValue()!=30 || !alertedByTimer.contains(r.key()))
                 n.notify(key,1,note(c,r,false,false,false));
             sent.add(key);
         }

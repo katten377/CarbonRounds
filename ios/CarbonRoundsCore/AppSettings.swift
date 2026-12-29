@@ -13,6 +13,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var accent: Accent
     public var reminderMinutes: [Int]
     public var notificationsEnabled: Bool
+    public var liveActivityEnabled: Bool
     public var digestEnabled: Bool
     public var digestHour: Int
     public var digestMinute: Int
@@ -21,17 +22,37 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public init(theme: ThemeMode = .system, accent: Accent = .amber,
                 reminderMinutes: [Int] = [30, 10], notificationsEnabled: Bool = true,
                 digestEnabled: Bool = true, digestHour: Int = 10, digestMinute: Int = 0,
-                skippedIDs: Set<Int> = []) {
+                skippedIDs: Set<Int> = [], liveActivityEnabled: Bool = false) {
         self.theme = theme
         self.accent = accent
         self.reminderMinutes = reminderMinutes
         self.notificationsEnabled = notificationsEnabled
+        self.liveActivityEnabled = liveActivityEnabled
         self.digestEnabled = digestEnabled
         self.digestHour = digestHour
         self.digestMinute = digestMinute
         self.skippedIDs = skippedIDs
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case theme, accent, reminderMinutes, notificationsEnabled, liveActivityEnabled
+        case digestEnabled, digestHour, digestMinute, skippedIDs
+    }
+
+    /// The new optional feature is off for an existing installation. Every setting from the
+    /// previous release remains intact and no new system alert is introduced without opt-in.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        theme = try c.decode(ThemeMode.self, forKey: .theme)
+        accent = try c.decode(Accent.self, forKey: .accent)
+        reminderMinutes = try c.decode([Int].self, forKey: .reminderMinutes)
+        notificationsEnabled = try c.decode(Bool.self, forKey: .notificationsEnabled)
+        liveActivityEnabled = try c.decodeIfPresent(Bool.self, forKey: .liveActivityEnabled) ?? false
+        digestEnabled = try c.decode(Bool.self, forKey: .digestEnabled)
+        digestHour = try c.decode(Int.self, forKey: .digestHour)
+        digestMinute = try c.decode(Int.self, forKey: .digestMinute)
+        skippedIDs = try c.decode(Set<Int>.self, forKey: .skippedIDs)
+    }
     /// Input validation at persistence/planning boundaries, including decoded old settings.
     /// Empty intervals intentionally mean no per-round alert; no substitute default is inserted.
     public func normalized() -> Self {
@@ -69,11 +90,36 @@ public struct LocalStore: Sendable {
     }
 
     public func load() throws -> StoredState? {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
-        let bytes = try Data(contentsOf: fileURL)
+        let file: FileHandle
+        do { file = try FileHandle(forReadingFrom: fileURL) }
+        catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile { return nil }
+        defer { try? file.close() }
+        let limit = 32 * 1024 * 1024
+        let bytes = try file.read(upToCount: limit + 1) ?? Data()
+        guard bytes.count <= limit else { throw CocoaError(.fileReadCorruptFile) }
         var state = try JSONDecoder().decode(StoredState.self, from: bytes)
+        var ids = Set<Int>()
+        guard state.contests.allSatisfy({ contest in
+            contest.id > 0 && contest.durationSeconds > 0 && contest.phase == "BEFORE" &&
+            !contest.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            contest.name.utf8.count <= 4096 && !contest.type.isEmpty && contest.type.utf8.count <= 128 &&
+            (contest.startTimeSeconds == nil || contest.startDate != nil) && ids.insert(contest.id).inserted
+        }) else { throw CocoaError(.fileReadCorruptFile) }
         state.settings = state.settings.normalized()
         return state
+    }
+
+    /// Called only from the user's explicit recovery action; preserve the unreadable file.
+    public func backupAndReset() throws {
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            let backup = fileURL.deletingLastPathComponent()
+                .appendingPathComponent("state.corrupt.\(UUID().uuidString).json")
+            try FileManager.default.copyItem(at: fileURL, to: backup)
+        }
+        var preferences = AppSettings()
+        preferences.notificationsEnabled = false
+        preferences.liveActivityEnabled = false
+        try save(StoredState(settings: preferences))
     }
 
     public func save(_ state: StoredState) throws {
@@ -84,6 +130,7 @@ public struct LocalStore: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let bytes = try encoder.encode(state)
+        guard bytes.count <= 32 * 1024 * 1024 else { throw CocoaError(.fileWriteOutOfSpace) }
         try bytes.write(to: fileURL, options: [.atomic])
     }
 }

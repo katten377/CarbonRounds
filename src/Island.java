@@ -10,7 +10,7 @@ public final class Island extends Service {
     static volatile String current;
     // Latest metadata for the exact same contest occurrence. No extra timer.
     private static volatile Round description;
-    static void describe(Round r){if(r.key().equals(current))description=r;}
+    static synchronized void describe(Round r){if(r.key().equals(current))description=r;}
     private static Round described(Round fallback){
         Round r=description;
         return r!=null && r.key().equals(fallback.key())?r:fallback;
@@ -21,19 +21,24 @@ public final class Island extends Service {
     private Notification template;
     private boolean test;
 
-    static boolean start(Context c,Round r,boolean silent) {
-        if(Build.VERSION.SDK_INT<36 || !("xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
-                || "poco".equalsIgnoreCase(Build.BRAND) || "redmi".equalsIgnoreCase(Build.BRAND)))return false;
+    static boolean supported(){
+        return Build.VERSION.SDK_INT>=36 && ("xiaomi".equalsIgnoreCase(Build.MANUFACTURER)
+                || "poco".equalsIgnoreCase(Build.BRAND) || "redmi".equalsIgnoreCase(Build.BRAND));
+    }
+    static synchronized boolean start(Context c,Round r,boolean silent) {
+        if(!supported())return false;
         if(current!=null && (!current.startsWith("-1@") || r.id>=0))return false;
         Intent intent=new Intent(c,Island.class).putExtra("id",r.id).putExtra("name",r.name)
             .putExtra("end",r.start).putExtra("silent",silent);
+        String previous=current;Round previousDescription=description;
+        current=r.key();description=r;
         try {
-            if(c.startForegroundService(intent)==null)return false;
-            current=r.key();description=r;
-            return true;
-        } catch(IllegalStateException|SecurityException denied) {return false;}
+            if(c.startForegroundService(intent)!=null)return true;
+        } catch(IllegalStateException|SecurityException denied) {}
+        if(r.key().equals(current)){current=previous;description=previousDescription;}
+        return false;
     }
-    static void stop(Context c) {
+    static synchronized void stop(Context c) {
         if(current!=null) {
             current=null;description=null;
             c.stopService(new Intent(c,Island.class));
@@ -68,7 +73,10 @@ public final class Island extends Service {
     private Notification display(long remaining) {
         String timer=chip(clock(remaining));
         Round visible=described(round);
-        String title=timer+"  ·  "+(test?Wake.TEST_ROUND:visible.name);
+        String title=timer+"  ·  "+(test?Wake.TEST_ROUND:Wake.notificationTitle(visible));
+        if(!test && (template.actions==null||template.actions.length==0||
+            !android.text.TextUtils.equals(template.actions[0].title,Wake.registrationCaption(this,visible))))
+            template=Wake.note(this,visible,true,Wake.TIMER.equals(template.getChannelId()),false);
         return Notification.Builder.recoverBuilder(this,template.clone())
             .setShowWhen(false).setUsesChronometer(false).setChronometerCountDown(false)
             .setContentTitle(title).setContentText(Wake.message(visible))
@@ -89,18 +97,39 @@ public final class Island extends Service {
     };
     public int onStartCommand(Intent intent,int flags,int startId) {
         handler.removeCallbacks(tick);
+        if(intent==null){stopSelf(startId);return START_NOT_STICKY;}
         round=new Round(intent.getIntExtra("id",-1),intent.getStringExtra("name"),intent.getLongExtra("end",0),0);
         test=round.id<0;
         template=Wake.note(this,round,true,intent.getBooleanExtra("silent",false),test);
         long left=round.start-System.currentTimeMillis();
-        startForeground(ID,display(left));
-        if(!round.key().equals(current) || left<=0)stopSelf(startId);
-        else handler.postDelayed(tick,(left-1)%1000+1);
+        if(!round.key().equals(current) || left<=0){stopSelf(startId);return START_NOT_STICKY;}
+        try{
+            startForeground(ID,display(left));
+            getSystemService(NotificationManager.class).cancel(round.key(),2);
+            handler.postDelayed(tick,(left-1)%1000+1);
+        }catch(RuntimeException denied){
+            android.util.Log.w("CarbonRounds","Vendor timer unavailable",denied);
+            stopSelf(startId);
+        }
         return START_NOT_STICKY;
     }
     public void onDestroy() {
         handler.removeCallbacks(tick);
-        if(round!=null && round.key().equals(current)){current=null;description=null;}
+        synchronized(Island.class){
+            if(round!=null && round.key().equals(current)){
+                current=null;description=null;
+                long left=round.start-System.currentTimeMillis();
+                if(left>0 && left<=1800000 && Wake.allowed(this) && Wake.prefs(this).getBoolean("enabled",true)
+                    && !Wake.copy(Wake.prefs(this),"sent").contains("hide:"+round.key())
+                    && !Wake.copy(Wake.prefs(this),"skip").contains(""+round.id)){
+                    NotificationManager n=getSystemService(NotificationManager.class);
+                    boolean shown=false;
+                    for(android.service.notification.StatusBarNotification old:n.getActiveNotifications())
+                        if(old.getId()==2 && round.key().equals(old.getTag()))shown=true;
+                    if(!shown)n.notify(round.key(),2,Wake.note(this,round,true,true,test));
+                }
+            }
+        }
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }

@@ -167,6 +167,13 @@ final class NotificationSchedulerTests: XCTestCase {
         try await testScheduler.testNotification()
         let tests = await small.snapshot()
         XCTAssertEqual(tests.ids, [NotificationPlanner.testID])
+        await small.addUnrelated(1)
+        await small.setDelivered([NotificationPlanner.testID, "other.delivered"])
+        _ = try await testScheduler.reconcile(contests: [], settings: AppSettings(notificationsEnabled: false),
+                                              now: now, calendar: calendar)
+        let disabled = await small.snapshot()
+        XCTAssertEqual(disabled.ids, ["other.0"])
+        XCTAssertEqual(disabled.delivered, ["other.delivered"])
     }
 
     func testFailedReplacementRemovesObsoleteRequest() async throws {

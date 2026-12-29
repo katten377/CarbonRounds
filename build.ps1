@@ -13,8 +13,10 @@ $outputDir=Join-Path $PSScriptRoot 'out'
 New-Item -Path $outputDir -ItemType Directory -Force|Out-Null
 $destination=Join-Path $outputDir "CarbonRounds-$versionName.apk" 
 $jar="$Platform\android.jar"
-$b=Join-Path $Work ([guid]::NewGuid().ToString())
+$buildID=[guid]::NewGuid().ToString()
+$b=Join-Path $Work $buildID
 New-Item -ItemType Directory -Force -Path "$b\classes","$b\dex","$b\gen"|Out-Null
+try {
 Invoke-Checked "$Tools\aapt2.exe" @('compile','--dir','res','-o',"$b\res.zip")
 Invoke-Checked "$Tools\aapt2.exe" @('link','-A','assets','-I',$jar,'--manifest','AndroidManifest.xml','--java',"$b\gen",'-o',"$b\raw.apk","$b\res.zip")
 $src=(Get-ChildItem src,"$b\gen" -Recurse -Filter *.java).FullName
@@ -39,4 +41,15 @@ Invoke-Checked java @('-jar',"$Tools\lib\apksigner.jar",'verify','--verbose','--
 Invoke-Checked "$Tools\zipalign.exe" @('-c','4',$release)
 Invoke-Checked "$Tools\aapt.exe" @('dump','badging',$release)
 
-Copy-Item -LiteralPath $release -Destination $destination -Force
+$pending=Join-Path $outputDir (".candidate-"+$buildID+".apk")
+Copy-Item -LiteralPath $release -Destination $pending
+Move-Item -LiteralPath $pending -Destination $destination -Force
+Write-Output "Verified APK: $destination"
+} finally {
+    $base=(Resolve-Path -LiteralPath $Work -ErrorAction SilentlyContinue).Path
+    $resolved=(Resolve-Path -LiteralPath $b -ErrorAction SilentlyContinue).Path
+    if($base -and $resolved -and (Split-Path -Leaf $resolved) -eq $buildID -and
+       $resolved.StartsWith($base.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)){
+        Remove-Item -LiteralPath $resolved -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}

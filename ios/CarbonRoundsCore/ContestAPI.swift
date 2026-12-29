@@ -39,10 +39,12 @@ private final class CodeforcesRedirectDelegate: NSObject, URLSessionTaskDelegate
 public actor ContestAPI {
     public static let endpoint = URL(string: "https://codeforces.com/api/contest.list?gym=false")!
     private let session: URLSession
+    private let testTransport: Bool
     private var lastAttempt: ContinuousClock.Instant?
     private var inFlight: Task<[Contest], Error>?
 
     public init(session: URLSession? = nil) {
+        testTransport = session != nil
         if let session = session {
             self.session = session
         } else {
@@ -64,6 +66,7 @@ public actor ContestAPI {
         let minimumInterval = Duration.milliseconds(2500)
         let previousAttempt = lastAttempt
         let session = self.session
+        let testTransport = self.testTransport
         let task = Task<[Contest], Error> {
             // Official rate limit is one request per two seconds. Use a monotonic clock.
             if let previousAttempt {
@@ -75,21 +78,47 @@ public actor ContestAPI {
             self.lastAttempt = clock.now
             var request = URLRequest(url: Self.endpoint)
             request.setValue("application/json", forHTTPHeaderField: "Accept")
-            request.setValue("CarbonRounds/1.0.0 iOS", forHTTPHeaderField: "User-Agent")
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse,
-                  http.url?.scheme == "https",
-                  http.url?.host?.lowercased() == "codeforces.com" else {
-                throw ContestAPIError.invalidResponse
+            request.setValue("CarbonRounds/1.0.1 iOS", forHTTPHeaderField: "User-Agent")
+            let limit = 32 * 1024 * 1024
+            if testTransport {
+                let (data, response) = try await session.data(for: request)
+                try Self.validate(response)
+                return try Self.decode(data)
             }
-            guard (200...299).contains(http.statusCode) else {
-                throw ContestAPIError.httpStatus(http.statusCode)
+            #if canImport(FoundationNetworking)
+            let (data, response) = try await session.data(for: request)
+            try Self.validate(response)
+            return try Self.decode(data)
+            #else
+            let (bytes, response) = try await session.bytes(for: request)
+            defer { bytes.task.cancel() }
+            try Self.validate(response)
+            guard response.expectedContentLength < 0 ||
+                  response.expectedContentLength <= Int64(limit) else {
+                throw ContestAPIError.oversizedResponse
+            }
+            var data = Data()
+            if response.expectedContentLength > 0 {
+                data.reserveCapacity(Int(response.expectedContentLength))
+            }
+            for try await byte in bytes {
+                guard data.count < limit else { throw ContestAPIError.oversizedResponse }
+                data.append(byte)
             }
             return try Self.decode(data)
+            #endif
         }
         inFlight = task
         defer { inFlight = nil }
         return try await task.value
+    }
+
+    private nonisolated static func validate(_ response: URLResponse) throws {
+        guard let http = response as? HTTPURLResponse,
+              http.url == endpoint else { throw ContestAPIError.invalidResponse }
+        guard (200...299).contains(http.statusCode) else {
+            throw ContestAPIError.httpStatus(http.statusCode)
+        }
     }
 
     private struct Reply: Decodable {
@@ -126,6 +155,7 @@ public actor ContestAPI {
             guard let contest = row.contest else { continue }
             guard contest.id > 0, contest.durationSeconds > 0,
                   !contest.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  contest.name.utf8.count <= 4096, contest.type.utf8.count <= 128,
                   !contest.type.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   contest.startTimeSeconds == nil || contest.startDate != nil else {
                 throw ContestAPIError.invalidContest(contest.id)

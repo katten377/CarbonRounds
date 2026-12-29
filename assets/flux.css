@@ -947,7 +947,7 @@
 :root[data-flux-theme] .SumoSelect > .optWrapper .opt:not(.disabled):is(:hover,.hover) {background:var(--hover)!important;}
 :root[data-flux-theme] .SumoSelect > .optWrapper .opt.disabled {color:var(--quiet)!important;}
 :root[data-flux-theme] .SumoSelect > .optWrapper.multiple .opt > span > i {background-color:var(--deep)!important;border-color:var(--quiet)!important;box-shadow:none!important;}
-:root[data-flux-theme] .SumoSelect > .optWrapper.multiple .opt.selected > span > i {background-color:#315c7e!important;border-color:var(--quiet)!important;}
+:root[data-flux-theme] .SumoSelect > .optWrapper.multiple .opt.selected > span > i {background-color:var(--accent)!important;border-color:var(--quiet)!important;}
 :root[data-flux-theme] .SumoSelect > .optWrapper .MultiControls,:root[data-flux-theme] .SumoSelect > .optWrapper .MultiControls > p {background:var(--raised)!important;color:var(--text)!important;border-color:var(--stroke)!important;}
 
 :root[data-flux-theme=dark] .problem-statement p{line-height:1.55}

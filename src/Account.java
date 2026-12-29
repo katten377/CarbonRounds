@@ -77,22 +77,28 @@ final class Account extends WebViewClient {
             .putLong("checked",System.currentTimeMillis()).remove("expired").remove("accountInfo").apply();
         return true;
     }
-    static void sync(Context c,Runnable done){sync(c,false,done);}
-    static void sync(Context c,boolean fromCard,Runnable done){
+    static void sync(Context c,Runnable done){sync(c,false,null,done);}
+    static void sync(Context c,boolean fromCard,Runnable done){sync(c,fromCard,null,done);}
+    static void sync(Context c,boolean fromCard,Sync.Request request,Runnable done){
         ui.post(()->{
-            if(visible || worker!=null || (!fromCard && !linked(prefs(c)))){done.run();return;}
-            worker=new Account(c,done);
+            if((request!=null&&request.cancelled()) || visible || worker!=null || (!fromCard && !linked(prefs(c)))){done.run();return;}
+            worker=new Account(c,request,done);
             try {worker.begin();}catch(RuntimeException e){worker.finish("Не удалось открыть WebView");}
         });
+    }
+    static void cancel(Sync.Request request){
+        ui.post(()->{if(worker!=null && worker.request==request)worker.finish(null);});
     }
     final Context context;
     final SharedPreferences p;
     final Runnable done;
     final String user;
+    final Sync.Request request;
     WebView view;
     boolean reading;
     final Runnable timeout=()->finish("Нет ответа от Codeforces");
-    Account(Context c,Runnable done){context=c;p=prefs(c);this.done=done;user=handle(p);}
+    Account(Context c,Runnable done){this(c,null,done);}
+    Account(Context c,Sync.Request request,Runnable done){context=c;p=prefs(c);this.request=request;this.done=done;user=handle(p);}
     void begin(){
         view=web(context,this);
         view.layout(0,0,1080,1800);
@@ -102,18 +108,25 @@ final class Account extends WebViewClient {
     void finish(String info) {
         if(worker!=this)return;
         worker=null;ui.removeCallbacks(timeout);
-        if(info!=null && user.equals(handle(p)))p.edit().putString("accountInfo",info).apply();
-        if(view!=null){
-            CookieManager.getInstance().flush();
-            view.stopLoading();view.destroy();
+        if(info!=null && (request==null||!request.cancelled()) && user.equals(handle(p)))p.edit().putString("accountInfo",info).apply();
+        try{
+            if(view!=null){
+                try{CookieManager.getInstance().flush();}finally{try{view.stopLoading();}finally{view.destroy();}}
+            }
+        }catch(RuntimeException e){android.util.Log.w("CarbonRounds","WebView cleanup failed",e);}
+        finally{
+            if(request==null || !request.cancelled()) {
+                try{Wake.refresh(context);}catch(RuntimeException e){android.util.Log.w("CarbonRounds","Reminder refresh failed",e);}
+            }
+            done.run();
         }
-        done.run();
     }
     public void onPageFinished(WebView page,String url){
         if(worker!=this || reading || !trusted(url) || !url.equals(page.getUrl()))return;
         reading=true;
         inspect(page,data->{
             if(worker!=this)return;
+            if(request!=null && request.cancelled()){finish(null);return;}
             reading=false;
             if(!url.equals(page.getUrl()))return;
             if(!user.equals(handle(p))){finish(null);return;}

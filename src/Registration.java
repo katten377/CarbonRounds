@@ -35,34 +35,52 @@ final class Registration {
         }
         return values;
     }
-    static void update(SharedPreferences p,List<Plan.Round> rounds) throws IOException {
+    static void update(SharedPreferences p,List<Plan.Round> rounds,Sync.Request request) throws IOException {
         HttpURLConnection conn=(HttpURLConnection)new URL("https://codeforces.com/contests?locale=en&mobile=false").openConnection();
-        conn.setConnectTimeout(5000);conn.setReadTimeout(7000);
-        conn.setRequestProperty("User-Agent","CarbonRounds/1.0.0 Android");
-        try(Reader rd=new InputStreamReader(conn.getInputStream(),"UTF-8")) {
-            StringBuilder body=new StringBuilder();
-            char[] buf=new char[8192];
-            for(int n;(n=rd.read(buf))!=-1 && body.length()<2000000;) body.append(buf,0,n);
+        try {
+            if(!request.attach(conn))return;
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(5000);conn.setReadTimeout(7000);
+            conn.setRequestProperty("User-Agent","CarbonRounds/1.0.1 Android");
+            Sync.checkHTTP(conn);
+            String body=Sync.readText(conn.getInputStream(),2*1024*1024);
             long now=System.currentTimeMillis();
-            Map<Integer,String> found=parse(body.toString(),now);
+            Map<Integer,String> found=parse(body,now);
             if(found.isEmpty())return;
-            SharedPreferences.Editor e=p.edit();
-            for(String key:p.getAll().keySet()) if(key.startsWith("reg:"))e.remove(key);
-            for(Plan.Round r:rounds) if(found.containsKey(r.id)) e.putString("reg:"+r.key(),found.get(r.id));
-            e.putLong("regAt",now).apply();
-        } finally {conn.disconnect();}
+            synchronized(request) {
+                if(request.cancelled())return;
+                SharedPreferences.Editor e=p.edit();
+                for(String key:p.getAll().keySet()) if(key.startsWith("reg:"))e.remove(key);
+                for(Plan.Round r:rounds) if(found.containsKey(r.id)) e.putString("reg:"+r.key(),found.get(r.id));
+                e.putLong("regAt",now).apply();
+            }
+        } finally {request.detach(conn);conn.disconnect();}
+    }
+    private static final class CachedStatus {
+        final State state;final long until;
+        CachedStatus(State state,long until){this.state=state;this.until=until;}
+    }
+    private static CachedStatus cachedStatus(SharedPreferences p,Plan.Round r) {
+        try {
+            String val=p.getString("reg:"+r.key(),"");
+            int colon=val.indexOf(':');
+            if(colon<=0)return null;
+            State state=State.valueOf(val.substring(0,colon));
+            long until=Long.parseLong(val.substring(colon+1));
+            return until>0?new CachedStatus(state,until):null;
+        }catch(IllegalArgumentException|ClassCastException e){return null;}
     }
     static long until(SharedPreferences p,Plan.Round r) {
-        String val=p.getString("reg:"+r.key(),"");
-        if(val.isEmpty())return Long.MAX_VALUE;
-        return Long.parseLong(val.substring(val.indexOf(':')+1));
+        CachedStatus value=cachedStatus(p,r);
+        return value==null?Long.MAX_VALUE:value.until;
     }
     static State state(SharedPreferences p,Plan.Round r,long now) {
-        String val=p.getString("reg:"+r.key(),"");
-        long age=now-p.getLong("regAt",0);
-        if(val.isEmpty() || age<0 || age>TTL)return State.UNKNOWN;
-        State state=State.valueOf(val.split(":")[0]);
-        if(now>=until(p,r))return state==State.OPEN?State.CLOSED:State.UNKNOWN;
-        return state;
+        try {
+            CachedStatus value=cachedStatus(p,r);
+            long age=now-p.getLong("regAt",0);
+            if(value==null || age<0 || age>TTL)return State.UNKNOWN;
+            if(now>=value.until)return value.state==State.OPEN?State.CLOSED:State.UNKNOWN;
+            return value.state;
+        }catch(ClassCastException e){return State.UNKNOWN;}
     }
 }

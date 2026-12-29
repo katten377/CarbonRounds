@@ -8,6 +8,7 @@ struct SettingsScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editMinutes = false
+    @State private var confirmStorageReset = false
 
     var body: some View {
         ScrollView {
@@ -16,6 +17,20 @@ struct SettingsScreen: View {
                     NoticeRow(message: notice, theme: theme, dismiss: model.dismissNotice)
                 }
 
+                if !model.storageAvailable {
+                    settingsPanel {
+                        Text("Хранилище недоступно. Настройки не изменятся, пока данные не восстановлены.")
+                            .foregroundStyle(theme.quiet)
+                        Button("Повторить чтение") { Task { await model.retryStorage() } }
+                            .buttonStyle(CarbonButtonStyle(fill: theme.raised, foreground: theme.text, border: theme.stroke))
+                        Button("Создать новое хранилище") { confirmStorageReset = true }
+                            .buttonStyle(CarbonButtonStyle(fill: theme.negativeSurface, foreground: theme.negative, border: nil))
+                    }
+                }
+                if model.notificationPlanLimited {
+                    Text("Не все напоминания помещаются в лимит iOS. Сократите число интервалов или откройте приложение позже для обновления.")
+                        .font(.footnote).foregroundStyle(theme.quiet)
+                }
                 heading("Тема")
                 themeButtons
                 settingsPanel {
@@ -32,11 +47,30 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("notifications.enabled")
                     .tint(theme.action)
 
+                    if !model.settings.notificationsEnabled && model.liveActivityStatus == .blocked {
+                        separator
+                        liveActivityStatus
+                    }
                     if model.settings.notificationsEnabled {
                         separator
                         permissionBlock
                         separator
 
+                        Toggle("Отсчёт на экране блокировки", isOn: Binding(
+                            get: { model.settings.liveActivityEnabled },
+                            set: { value in model.changeSettings { $0.liveActivityEnabled = value } }
+                        ))
+                        .accessibilityIdentifier("liveactivity.enabled")
+                        .tint(theme.action)
+                        Text(liveActivityExplanation)
+                            .foregroundStyle(theme.quiet)
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if model.settings.liveActivityEnabled || model.liveActivityStatus == .blocked {
+                            liveActivityStatus
+                        }
+
+                        separator
                         Button {
                             editMinutes = true
                         } label: {
@@ -109,6 +143,14 @@ struct SettingsScreen: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .confirmationDialog("Восстановить хранилище?", isPresented: $confirmStorageReset, titleVisibility: .visible) {
+            Button("Сохранить резервную копию и сбросить", role: .destructive) {
+                Task { await model.retryStorage(reset: true) }
+            }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Исходный файл будет сохранён отдельно. Уведомления останутся выключенными до вашего выбора.")
+        }
         .sheet(isPresented: $editMinutes) {
             ReminderEditor(
                 minutes: model.settings.reminderMinutes,
@@ -119,6 +161,40 @@ struct SettingsScreen: View {
         }
     }
 
+    private var liveActivityExplanation: String {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            return "На совместимых iPhone — Dynamic Island. Отсчёт ближайшего тура за 30 минут может быть запланирован на ближайшие 72 часа; возможен дополнительный системный сигнал. Обычные напоминания остаются независимыми."
+        }
+        #endif
+        return "На совместимых iPhone — Dynamic Island. Чтобы показать отсчёт ближайшего тура, откройте приложение в последние 30 минут. Обычные напоминания остаются независимыми."
+    }
+    private var liveActivityMessage: String {
+        switch model.liveActivityStatus {
+        case .disabled: return "Отсчёт выключен."
+        case .unavailable: return "Live Activities недоступны или отключены в настройках iOS."
+        case .waiting: return "Ожидаем ближайший тур."
+        case .pending: return "Отсчёт запланирован системой."
+        case .active: return "Отсчёт активен."
+        case .suppressed: return "Отсчёт для этого тура уже был создан или закрыт."
+        case .blocked: return "iOS не подтвердила завершение предыдущего отсчёта. Обычные уведомления работают независимо."
+        case .failed: return "Не удалось создать отсчёт. Обычные уведомления работают независимо."
+        }
+    }
+
+    @ViewBuilder private var liveActivityStatus: some View {
+        Text(liveActivityMessage)
+            .foregroundStyle(theme.quiet)
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("liveactivity.status")
+        if model.liveActivityStatus == .unavailable {
+            systemSettingsButton
+        } else if model.liveActivityStatus == .failed || model.liveActivityStatus == .blocked {
+            Button("Повторить") { model.updateNotifications() }
+                .buttonStyle(CarbonButtonStyle(fill: theme.raised, foreground: theme.text, border: theme.stroke))
+        }
+    }
     private var remindersLabel: String {
         model.settings.reminderMinutes.sorted(by: >).map(String.init).joined(separator: ", ")
     }

@@ -33,6 +33,9 @@ struct ScheduleScreen: View {
                         status("Не удалось обновить напоминания. Откройте настройки и повторите попытку.")
                     }
 
+                    if model.notificationPlanLimited {
+                        status("iOS запланировала только часть напоминаний из-за системного лимита. Откройте настройки, чтобы выбрать интервалы.")
+                    }
                     if let notice = model.notice {
                         NoticeRow(message: notice, theme: theme, dismiss: model.dismissNotice)
                     }

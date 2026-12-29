@@ -2,15 +2,42 @@ package app.carbon.rounds;
 
 import android.app.job.*;
 import android.content.*;
+import android.os.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
 import org.json.*;
 
 public class Sync extends JobService {
     private static final ExecutorService io=Executors.newSingleThreadExecutor();
+    private static final Handler ui=new Handler(Looper.getMainLooper());
     static final String URL="https://codeforces.com/api/contest.list?gym=false";
+    static final int MAX_RESPONSE=32*1024*1024;
+    private final Map<Integer,Request> jobs=new HashMap<>();
+
+    static final class Request {
+        private volatile boolean cancelled;
+        private HttpURLConnection connection;
+        private Future<?> future;
+        boolean cancelled(){return cancelled;}
+        synchronized boolean attach(HttpURLConnection c){
+            if(cancelled)return false;
+            connection=c;return true;
+        }
+        synchronized void detach(HttpURLConnection c){if(connection==c)connection=null;}
+        synchronized void setFuture(Future<?> f){
+            future=f;if(cancelled)f.cancel(true);
+        }
+        void cancel(){
+            HttpURLConnection c;Future<?> f;
+            synchronized(this){cancelled=true;c=connection;f=future;}
+            if(c!=null)c.disconnect();
+            if(f!=null)f.cancel(true);
+            Account.cancel(this);
+        }
+    }
 
     static void schedule(Context c) {
         JobScheduler js=c.getSystemService(JobScheduler.class);
@@ -20,85 +47,166 @@ public class Sync extends JobService {
                 .setPeriodic(30*60_000L).build());
     }
 
+    private static long integer(JSONObject row,String field) throws JSONException {
+        Object value=row.get(field);
+        if(!(value instanceof Integer || value instanceof Long))throw new JSONException("Invalid integer: "+field);
+        return ((Number)value).longValue();
+    }
     static List<Plan.Round> parse(JSONArray data) throws JSONException {
-        List<Plan.Round> list=new ArrayList<>();
-        Set<Integer> ids=new HashSet<>();
+        Map<Integer,Plan.Round> seen=new HashMap<>();
         for(int i=0;i<data.length();i++) {
             JSONObject o=data.getJSONObject(i);
-            if(!"BEFORE".equals(o.getString("phase"))) continue;
-            int id=o.getInt("id"), duration=o.getInt("durationSeconds");
-            String name=o.getString("name");
-            if(duration<=0 || name.trim().isEmpty() || id<=0)
+            Object rawPhase=o.get("phase");
+            if(!(rawPhase instanceof String))throw new JSONException("Invalid phase");
+            String phase=(String)rawPhase;
+            switch(phase) {
+                case "CODING": case "PENDING_SYSTEM_TEST": case "SYSTEM_TEST": case "FINISHED": continue;
+                case "BEFORE": break;
+                default: throw new JSONException("Unknown contest phase");
+            }
+            long rawId=integer(o,"id"), rawDuration=integer(o,"durationSeconds");
+            if(rawId<=0||rawId>Integer.MAX_VALUE||rawDuration<=0||rawDuration>Integer.MAX_VALUE)
+                throw new JSONException("Invalid contest integer");
+            int id=(int)rawId, duration=(int)rawDuration;
+            Object rawName=o.get("name");
+            if(!(rawName instanceof String))throw new JSONException("Invalid name");
+            String name=(String)rawName;
+            if(duration<=0 || name.trim().isEmpty() || name.length()>1024 || id<=0)
                 throw new JSONException("Incomplete contest");
-            // Codeforces Contest.startTimeSeconds is optional. An unscheduled
-            // contest has no safe reminder time; do not throw away other rounds.
-            if(!o.has("startTimeSeconds")) continue;
-            long start=o.getLong("startTimeSeconds");
-            if(start<=0 || start>Long.MAX_VALUE/1000L)
-                throw new JSONException("Invalid contest start");
-            if(ids.add(id)) list.add(new Plan.Round(id,name,start*1000L,duration));
+            long start=0;
+            if(o.has("startTimeSeconds")) {
+                start=integer(o,"startTimeSeconds");
+                if(start<=0 || start>253402300799L) throw new JSONException("Invalid contest start");
+            }
+            Plan.Round round=new Plan.Round(id,name,start*1000L,duration);
+            Plan.Round prior=seen.putIfAbsent(id,round);
+            if(prior!=null && (prior.start!=round.start || prior.seconds!=round.seconds || !prior.name.equals(round.name)))
+                throw new JSONException("Conflicting contest "+id);
         }
-        list.sort(Comparator.comparingLong(r->r.start));
+        List<Plan.Round> list=new ArrayList<>();
+        for(Plan.Round r:seen.values())if(r.start>0)list.add(r);
+        list.sort(Comparator.comparingLong((Plan.Round r)->r.start).thenComparingInt(r->r.id));
         return list;
     }
 
+    static List<Plan.Round> cachedChecked(Context c) throws JSONException {
+        try{return parse(new JSONArray(Wake.prefs(c).getString("list","[]")));}
+        catch(ClassCastException e){throw new JSONException("Invalid saved schedule");}
+    }
     static List<Plan.Round> cached(Context c) {
-        try {return parse(new JSONArray(Wake.prefs(c).getString("list","[]")));}
-        catch(JSONException e) {return Collections.emptyList();}
+        try{return cachedChecked(c);}
+        catch(JSONException e){
+            Wake.prefs(c).edit().putBoolean("offline",true).apply();
+            return Collections.emptyList();
+        }
+    }
+
+    static String readText(InputStream stream,int maxBytes) throws IOException {
+        try(InputStream in=stream;ByteArrayOutputStream text=new ByteArrayOutputStream()) {
+            byte[] b=new byte[8192];
+            for(int n;(n=in.read(b))!=-1;) {
+                if(n>maxBytes-text.size()) throw new IOException("Response too large");
+                text.write(b,0,n);
+            }
+            return StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(text.toByteArray())).toString();
+        }
     }
 
     static JSONArray read(InputStream stream) throws Exception {
-        StringBuilder text=new StringBuilder();
-        try(Reader rd=new InputStreamReader(stream,"UTF-8")) {
-            char[] b=new char[8192];
-            for(int n;(n=rd.read(b))!=-1;) text.append(b,0,n);
-        }
-        JSONObject reply=new JSONObject(text.toString());
+        JSONObject reply=new JSONObject(readText(stream,MAX_RESPONSE));
         if(!"OK".equals(reply.getString("status"))) throw new IOException("Codeforces API");
         JSONArray all=reply.getJSONArray("result"), keep=new JSONArray();
         if(all.length()==0) throw new IOException("Missing history");
         parse(all);
+        Set<Integer> ids=new HashSet<>();
         for(int i=0;i<all.length();i++) {
             JSONObject item=all.getJSONObject(i);
-            if("BEFORE".equals(item.getString("phase"))) keep.put(item);
+            if(!"BEFORE".equals(item.getString("phase")) || !ids.add(item.getInt("id")))continue;
+            JSONObject row=new JSONObject().put("phase","BEFORE").put("id",item.getInt("id"))
+                .put("name",item.getString("name")).put("durationSeconds",item.getInt("durationSeconds"));
+            if(item.has("startTimeSeconds"))row.put("startTimeSeconds",item.getLong("startTimeSeconds"));
+            keep.put(row);
         }
         return keep;
     }
 
-    static void load(Context context,Runnable done) {
+    static void checkHTTP(HttpURLConnection conn) throws IOException {
+        int status=conn.getResponseCode();
+        if(status!=HttpURLConnection.HTTP_OK)throw new IOException("HTTP "+status);
+    }
+    static void load(Context context,Runnable done){load(context,new Request(),done);}
+    private static void load(Context context,Request request,Runnable done) {
         Context c=context.getApplicationContext();
-        io.execute(()->{
+        request.setFuture(io.submit(()->{
             SharedPreferences p=Wake.prefs(c);
             HttpURLConnection conn=null;
             try {
+                if(request.cancelled())return;
                 long last=p.getLong("attempt",0), now=System.currentTimeMillis();
-                if(now>=last && now-last<2500) return;
+                if(now>=last && now-last<2500)return;
                 p.edit().putLong("attempt",now).apply();
                 conn=(HttpURLConnection)new URL(URL).openConnection();
+                if(!request.attach(conn))return;
+                conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(12000);
                 conn.setReadTimeout(18000);
-                conn.setRequestProperty("User-Agent","CarbonRounds/1.0.0 Android");
+                conn.setRequestProperty("User-Agent","CarbonRounds/1.0.1 Android");
+                checkHTTP(conn);
                 JSONArray rows=read(conn.getInputStream());
-                synchronized(Wake.class) {
-                    p.edit().putString("list",rows.toString()).putLong("updated",System.currentTimeMillis())
-                       .putBoolean("offline",false).commit();
+                synchronized(request) {
+                    if(request.cancelled())return;
+                    synchronized(Wake.class) {
+                        if(!p.edit().putString("list",rows.toString()).putLong("updated",System.currentTimeMillis())
+                           .putBoolean("offline",false).commit()) throw new IOException("Schedule save failed");
+                    }
                 }
-                Wake.refresh(c);
-                try {Registration.update(p,parse(rows));}
-                catch(Exception unavailable) {android.util.Log.i("CarbonRounds","Registration status unavailable");}
+                request.detach(conn);conn.disconnect();conn=null;
+                // The cache and its alarms must move forward together even if the
+                // subsequent registration request is canceled or fails.
+                try{Wake.refresh(c);}catch(RuntimeException e){android.util.Log.w("CarbonRounds","Reminder refresh failed",e);}
+                if(!request.cancelled()) {
+                    try {Registration.update(p,parse(rows),request);}
+                    catch(Exception unavailable) {
+                        if(!request.cancelled())android.util.Log.i("CarbonRounds","Registration status unavailable");
+                    }
+                }
             } catch(Exception e) {
-                android.util.Log.w("CarbonRounds","Schedule unavailable",e);
-                p.edit().putBoolean("offline",true).apply();
+                if(!request.cancelled()) {
+                    android.util.Log.w("CarbonRounds","Schedule unavailable",e);
+                    p.edit().putBoolean("offline",true).apply();
+                }
             } finally {
-                if(conn!=null) conn.disconnect();
-                Wake.refresh(c);
-                if(Account.linked(p))Account.sync(c,done);else done.run();
+                if(conn!=null){request.detach(conn);conn.disconnect();}
+                if(!request.cancelled()){
+                    try{Wake.refresh(c);}
+                    catch(RuntimeException e){android.util.Log.w("CarbonRounds","Reminder refresh failed",e);}
+                    finally{
+                        if(!request.cancelled()){
+                            if(Account.linked(p))Account.sync(c,false,request,done);else done.run();
+                        }
+                    }
+                }
             }
-        });
+        }));
     }
     public boolean onStartJob(JobParameters params) {
-        load(this,()->jobFinished(params,Wake.prefs(this).getBoolean("offline",false)));
+        Request request=new Request();
+        Request previous=jobs.put(params.getJobId(),request);
+        if(previous!=null)previous.cancel();
+        load(this,request,()->ui.post(()->{
+            if(jobs.get(params.getJobId())!=request||request.cancelled())return;
+            jobs.remove(params.getJobId());
+            jobFinished(params,Wake.prefs(this).getBoolean("offline",false));
+        }));
         return true;
     }
-    public boolean onStopJob(JobParameters params) {return true;}
+    public boolean onStopJob(JobParameters params) {
+        Request request=jobs.remove(params.getJobId());
+        if(request!=null)request.cancel();
+        return true;
+    }
+    @Override public void onDestroy(){
+        for(Request request:jobs.values())request.cancel();
+        jobs.clear();super.onDestroy();
+    }
 }

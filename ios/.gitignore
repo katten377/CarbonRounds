@@ -4,3 +4,4 @@ CarbonRounds.xcodeproj/
 *.xcuserstate
 xcuserdata/
 .DS_Store
+CarbonRoundsWidget/Info.plist

@@ -15,19 +15,7 @@
     document.head.append(viewport);
   }
   viewport.content='width=device-width, initial-scale=1';
-  // The site owns expiration. Never read or copy credentials.
-  if(/^\/enter\/?$/.test(location.pathname)){
-    for(const box of document.querySelectorAll('input[type="checkbox"]')){
-      if(!box.form || box.disabled || box.dataset.crSeen || !box.getClientRects().length) continue;
-      const action=new URL(box.form.action,location.href);
-      if(action.origin!==location.origin || !/^\/enter\/?$/.test(action.pathname) ||
-         box.form.method.toLowerCase()!=='post') continue;
-      const label=Array.from(box.labels||[],l=>l.innerText).join(' ').trim();
-      if(!/^remember(?:me|on)?$/i.test(box.name) && !/^(?:remember me|запомнить меня)/i.test(label)) continue;
-      box.dataset.crSeen='1';
-      box.checked=true;
-    }
-  }
+  // Preserve the site/user choice of session duration.
   const formPage=/^\/(?:contestRegistration\/\d+|enter|register)\/?$/.test(location.pathname);
   root.classList.toggle('cr-form',formPage);
   root.classList.toggle('cr-list',/^\/contests\/?$/.test(location.pathname));
@@ -42,11 +30,11 @@
   const header=document.querySelector('#header');
   if(shell)shell.dataset.fxShell='on';
   if(header)header.dataset.fxHeader='on';
-  document.querySelector('#body > #page')?.classList.add('fx-workspace');
-  document.querySelector('#body > .menu-box')?.classList.add('fx-site-nav');
+  const work=document.querySelector('#body > #page');if(work)work.classList.add('fx-workspace');
+  const nav=document.querySelector('#body > .menu-box');if(nav)nav.classList.add('fx-site-nav');
   function bellIcon(header) {
     const native=header.querySelector('.header-bell__img,.header-bell > img,.header-bell img[src*="bell" i],.lang-chooser img[src*="bell" i],.lang-chooser img[src*="/notification" i]')||
-      header.querySelector('.header-bell > :is(i,svg):not(.fx-bell-icon)');
+      header.querySelector('.header-bell > i:not(.fx-bell-icon),.header-bell > svg:not(.fx-bell-icon)');
     if(!native || header.querySelector('.fx-bell-icon'))return;
     const control=native.closest('.header-bell,button,a,[role=button]');
     const hasCount=!!native.querySelector('[class*="count"],[class*="badge"]');
@@ -64,7 +52,7 @@
     path.setAttribute('stroke-linejoin','round');
     icon.append(path);
     native.classList.add(skin);
-    control?.classList.add('fx-bell-control');
+    if(control)control.classList.add('fx-bell-control');
     if(hasCount)native.prepend(icon);else native.after(icon);
 
   }
@@ -76,8 +64,8 @@
   const logo=document.querySelector('#header img[src*="codeforces-logo"],#header img[alt*="codeforces" i]');
   if(logo && !document.querySelector('.cr-brand')){
     const link=logo.closest('a');
-    link?.classList.add('fx-brand');
-    if(link?.parentElement!==header)link?.parentElement?.classList.add('fx-brand-slot');
+    if(link)link.classList.add('fx-brand');
+    if(link && link.parentElement && link.parentElement!==header)link.parentElement.classList.add('fx-brand-slot');
     const banner=document.createElement('span');
     banner.className='cr-brand';
     banner.textContent='Codeforces';
@@ -86,7 +74,7 @@
   }
   document.querySelectorAll('tr[data-contestid]').forEach(row=>{
     if(root.classList.contains('cr-list') && row.cells.length===6 && row.cells[0].tagName==='TD')
-      row.closest('table')?.classList.add('cr-rounds');
+      {const table=row.closest('table');if(table)table.classList.add('cr-rounds');}
     const cell=row.lastElementChild;
     if(cell && /^(?:Registration completed|Registered|Зарегистрирован(?:\(а\)|а)?)(?=\s|$|x)/i.test(cell.innerText.trim()))
       cell.classList.add('cr-joined');
