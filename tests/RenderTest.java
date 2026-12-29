@@ -40,13 +40,14 @@ public class RenderTest {
             var edit=main.p.edit().putLong("regAt",time).putLong("updated",time);
             for(Plan.Round r:Sync.cached(c))edit.putString("reg:"+r.key(),"OPEN:"+r.start);
             edit.commit();
-            for(int theme:new int[]{2,1}){
+            for(int theme:new int[]{2,1}) for(String accent:CarbonPalette.KEYS){
                 for(boolean settings:new boolean[]{false,true}){
-                    main.settings=settings;main.p.edit().putInt("theme",theme).apply();main.render(false);
+                    main.settings=settings;main.p.edit().putInt("theme",theme).putString("accent",accent).apply();main.render(false);
+                    Assert.assertEquals(CarbonPalette.of(theme==2,accent).accent,main.accent);
                     int w=main.dp(width);
                     main.root.measure(View.MeasureSpec.makeMeasureSpec(w,1073741824),View.MeasureSpec.makeMeasureSpec(1640,1073741824));
                     main.root.layout(0,0,w,1640);
-                    if(width==320&&theme==2)save(main.root,settings?"large":"compact");
+                    if(width==320&&theme==2&&accent.equals("amber"))save(main.root,settings?"large":"compact");
                     verify(main.root);
                     if(!settings){
                         Assert.assertEquals(Typeface.create(Typeface.DEFAULT,700,false),main.countdown.getTypeface());

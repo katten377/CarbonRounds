@@ -1,7 +1,7 @@
-((css,mode)=>{
+((css,mode,accent)=>{
   if(location.origin!=='https://codeforces.com' || !document.head) return;
   const root=document.documentElement;
-  Object.assign(root.dataset,{fluxTheme:mode,fluxLayout:'stock',fluxAccent:'amber',fxPrefsReady:'on'});
+  Object.assign(root.dataset,{fluxTheme:mode,fluxLayout:'stock',fluxAccent:['amber','mist','steel','brick','mint'].includes(accent)?accent:'amber',fxPrefsReady:'on'});
   if(!document.getElementById('carbon-rounds-css')){
     const sheet=document.createElement('style');
     sheet.id='carbon-rounds-css';

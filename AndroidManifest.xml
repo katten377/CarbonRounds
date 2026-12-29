@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.carbon.rounds" android:versionCode="20" android:versionName="1.6.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.carbon.rounds" android:versionCode="21" android:versionName="1.6.6">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
-    <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="Carbon Rounds" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="Carbon Rounds" android:icon="@drawable/icon" android:roundIcon="@drawable/icon" android:theme="@style/CarbonRoundsDark">
         <activity android:name=".Portal" android:exported="false" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".Main" android:exported="true" android:launchMode="singleTop">
             <intent-filter>

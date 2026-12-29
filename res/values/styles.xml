@@ -1,0 +1,58 @@
+<resources>
+    <style name="CarbonRoundsDark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101113</item>
+        <item name="android:colorAccent">#f5e44c</item>
+        <item name="android:colorBackground">#101113</item>
+        <item name="android:statusBarColor">#101113</item>
+        <item name="android:navigationBarColor">#101113</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="CarbonDialogDark" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">#202328</item>
+        <item name="android:colorBackground">#202328</item>
+        <item name="android:textColorPrimary">#d8dade</item>
+        <item name="android:textColorSecondary">#b6bbc3</item>
+        <item name="android:colorAccent">#f5e44c</item>
+    </style>
+    <style name="CarbonDialogDarkMist" parent="CarbonDialogDark">
+        <item name="android:colorAccent">#b89ae7</item>
+    </style>
+    <style name="CarbonDialogDarkSteel" parent="CarbonDialogDark">
+        <item name="android:colorAccent">#8dbce9</item>
+    </style>
+    <style name="CarbonDialogDarkBrick" parent="CarbonDialogDark">
+        <item name="android:colorAccent">#f0a08d</item>
+    </style>
+    <style name="CarbonDialogDarkMint" parent="CarbonDialogDark">
+        <item name="android:colorAccent">#9ad5cc</item>
+    </style>
+    <style name="CarbonRoundsLight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#eeefed</item>
+        <item name="android:colorAccent">#74561d</item>
+        <item name="android:colorBackground">#eeefed</item>
+        <item name="android:statusBarColor">#eeefed</item>
+        <item name="android:navigationBarColor">#eeefed</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="CarbonDialogLight" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorBackgroundFloating">#e8eae6</item>
+        <item name="android:colorBackground">#e8eae6</item>
+        <item name="android:textColorPrimary">#232729</item>
+        <item name="android:textColorSecondary">#545e62</item>
+        <item name="android:colorAccent">#74561d</item>
+    </style>
+    <style name="CarbonDialogLightMist" parent="CarbonDialogLight">
+        <item name="android:colorAccent">#644e7a</item>
+    </style>
+    <style name="CarbonDialogLightSteel" parent="CarbonDialogLight">
+        <item name="android:colorAccent">#315c7e</item>
+    </style>
+    <style name="CarbonDialogLightBrick" parent="CarbonDialogLight">
+        <item name="android:colorAccent">#8d3f37</item>
+    </style>
+    <style name="CarbonDialogLightMint" parent="CarbonDialogLight">
+        <item name="android:colorAccent">#28665e</item>
+    </style>
+</resources>

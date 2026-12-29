@@ -1,4 +1,4 @@
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/backplate"/>
-    <item><inset android:drawable="@drawable/cf" android:inset="14%"/></item>
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:fillColor="#191B1E" android:pathData="M8,0.2H24Q31.8,0.2 31.8,8V24Q31.8,31.8 24,31.8H8Q0.2,31.8 0.2,24V8Q0.2,0.2 8,0.2Z"/>
+    <path android:fillColor="#F5E44C" android:pathData="M6.4,12.4H9.8Q11,12.4 11,13.6V24Q11,25.2 9.8,25.2H6.4Q5.2,25.2 5.2,24V13.6Q5.2,12.4 6.4,12.4ZM14.3,6.8H17.7Q18.9,6.8 18.9,8V24Q18.9,25.2 17.7,25.2H14.3Q13.1,25.2 13.1,24V8Q13.1,6.8 14.3,6.8ZM22.2,10.2H25.6Q26.8,10.2 26.8,11.4V24Q26.8,25.2 25.6,25.2H22.2Q21,25.2 21,24V11.4Q21,10.2 22.2,10.2Z"/>
+</vector>

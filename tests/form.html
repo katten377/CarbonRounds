@@ -44,6 +44,13 @@ const css=CSS_LITERAL;
 skin(css,'dark');
 check(getComputedStyle(document.body).backgroundColor==='rgb(16, 17, 19)');
 check(document.querySelector('tr[data-contestid="43"] td:last-child').classList.contains('cr-joined'));
+const palettes={dark:{amber:'#f5e44c',mist:'#b89ae7',steel:'#8dbce9',brick:'#f0a08d',mint:'#9ad5cc'},light:{amber:'#74561d',mist:'#644e7a',steel:'#315c7e',brick:'#8d3f37',mint:'#28665e'}};
+for(const [mode,colors] of Object.entries(palettes))for(const [accent,color] of Object.entries(colors)){
+  skin(css,mode,accent);
+  check(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()===color);
+}
+skin(css,'dark','bogus');
+check(document.documentElement.dataset.fluxAccent==='amber');
 skin(css,'light');
 check(getComputedStyle(document.body).backgroundColor==='rgb(238, 239, 237)');
 check(document.querySelectorAll('#carbon-rounds-css').length===1);

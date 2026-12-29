@@ -20,7 +20,8 @@ public class Wake extends BroadcastReceiver {
         return theme==2 || (theme==0 && (c.getResources().getConfiguration().uiMode &
             android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES);
     }
-    static int accent(boolean dark){return dark?0xfff5e44c:0xff74561d;}
+    static CarbonPalette palette(Context c){return CarbonPalette.of(dark(c),prefs(c).getString("accent","amber"));}
+    static int accent(boolean dark){return CarbonPalette.of(dark,"amber").accent;}
     static final int FLAGS=FLAG_IMMUTABLE|FLAG_UPDATE_CURRENT;
     static final DateTimeFormatter CLOCK=DateTimeFormatter.ofPattern("HH:mm");
     static SharedPreferences prefs(Context c) {return c.getSharedPreferences("rounds",0);}
@@ -67,6 +68,7 @@ public class Wake extends BroadcastReceiver {
     }
 
     static String time(Round r) {return CLOCK.format(r.local(ZoneId.systemDefault()));}
+    static String message(Round r){return "Начало в "+time(r);}
     static Intent link(String path) {
         Intent view=new Intent(Intent.ACTION_VIEW,Uri.parse("https://codeforces.com/"+path));
         Bundle tab=new Bundle();
@@ -78,7 +80,7 @@ public class Wake extends BroadcastReceiver {
         return getActivity(c,0,new Intent(c,Main.class).setAction("rounds"),FLAGS);
     }
     static Notification.Builder base(Context c,String channel,String title,String body) {
-        return new Notification.Builder(c,channel).setSmallIcon(R.drawable.timer).setColor(accent(dark(c)))
+        return new Notification.Builder(c,channel).setSmallIcon(R.drawable.timer).setColor(palette(c).accent)
             .setContentTitle(title).setContentText(body)
             .setContentIntent(main(c)).setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true);
@@ -90,7 +92,7 @@ public class Wake extends BroadcastReceiver {
             .setTimeoutAfter(15000).build());
     }
     static Notification note(Context c,Round r,boolean timer,boolean silent,boolean test) {
-        String msg="Начало в "+time(r);
+        String msg=message(r);
         Notification.Builder b=base(c,silent?TIMER:CHANNEL,test?TEST_ROUND:r.name,msg)
             .setTimeoutAfter(Math.max(1,r.start-System.currentTimeMillis()));
         if(!test) {
@@ -122,6 +124,26 @@ public class Wake extends BroadcastReceiver {
         if(!Island.start(c,sample,false)) n.notify(sample.key(),2,note(c,sample,true,false,true));
     }
 
+    // Update an existing, still valid notification in place when its
+    // displayed metadata changes. Preserve channel/actions/chronometer.
+    static void refreshText(Context c,NotificationManager n,StatusBarNotification old,Round r,long now) {
+        if(r==null || r.start<=now)return;
+        Notification existing=old.getNotification();
+        String text=message(r);
+        boolean titleSame=android.text.TextUtils.equals(r.name,existing.extras.getCharSequence(Notification.EXTRA_TITLE));
+        boolean textSame=android.text.TextUtils.equals(text,existing.extras.getCharSequence(Notification.EXTRA_TEXT));
+        if(titleSame && textSame)return;
+        try {
+            Notification.Builder builder=Notification.Builder.recoverBuilder(c,existing)
+                .setContentTitle(r.name).setContentText(text).setOnlyAlertOnce(true)
+                .setTimeoutAfter(Math.max(1,r.start-now));
+            if(old.getId()==1)builder.setStyle(new Notification.BigTextStyle().bigText(text));
+            n.notify(old.getTag(),old.getId(),builder.build());
+        }catch(RuntimeException unavailable){
+            android.util.Log.w("CarbonRounds","Could not refresh notification text",unavailable);
+        }
+    }
+
     static synchronized void refresh(Context c) {
         NotificationManager n=c.getSystemService(NotificationManager.class);
         n.createNotificationChannel(new NotificationChannel(CHANNEL,"Туры и сводка",NotificationManager.IMPORTANCE_HIGH));
@@ -138,6 +160,8 @@ public class Wake extends BroadcastReceiver {
         if(!enabled) {Island.stop(c);n.cancelAll();return;}
         if(!allowed(c)) return;
         Set<String> live=new HashSet<>(), shown=new HashSet<>();
+        Map<String,Round> roundsByKey=new HashMap<>();
+        for(Round r:rounds)roundsByKey.put(r.key(),r);
         for(Round r:plan.live) live.add(r.key());
         String running=Island.current;
         if(running!=null && !running.startsWith("-1@") && !live.contains(running))Island.stop(c);
@@ -146,12 +170,36 @@ public class Wake extends BroadcastReceiver {
             String tag=old.getTag();
             if(old.getId()==2 && tag!=null && !tag.startsWith("-1@")) {
                 if(!live.contains(tag)) n.cancel(tag,2);
-                else shown.add(tag);
+                else {
+                    shown.add(tag);
+                    refreshText(c,n,old,roundsByKey.get(tag),now);
+                }
             }
-            if(old.getId()==1 && !plan.valid.contains(tag)) n.cancel(tag,1);
+            if(old.getId()==1) {
+                if(!plan.valid.contains(tag))n.cancel(tag,1);
+                else refreshText(c,n,old,roundsByKey.get(tag.substring(0,tag.lastIndexOf('/'))),now);
+            }
             if(old.getId()==3) {
                 if(!plan.day.equals(tag) || plan.today.isEmpty()) n.cancel(tag,3);
                 else digestVisible=true;
+            }
+        }
+        // A theme/accent change updates existing, still valid notifications silently.
+        int wantedColor=palette(c).accent;
+        for(StatusBarNotification posted:n.getActiveNotifications()) {
+            String tag=posted.getTag();
+            int id=posted.getId();
+            boolean current=id==1 && plan.valid.contains(tag) ||
+                id==2 && tag!=null && (live.contains(tag)||tag.startsWith("-1@")) ||
+                id==3 && plan.day.equals(tag) && !plan.today.isEmpty() ||
+                id==4 && "preview".equals(tag);
+            if(current && posted.getNotification().color!=wantedColor) {
+                try {
+                    n.notify(tag,id,Notification.Builder.recoverBuilder(c,posted.getNotification())
+                        .setColor(wantedColor).setOnlyAlertOnce(true).build());
+                } catch(RuntimeException ignored) {
+                    // A removed/expired platform notification must never block alarms.
+                }
             }
         }
         if(plan.digest || digestVisible) {
@@ -168,7 +216,7 @@ public class Wake extends BroadcastReceiver {
         }
         for(Round r:plan.live) {
             boolean alert=Integer.valueOf(30).equals(plan.due.get(r));
-            if(r.key().equals(Island.current))continue;
+            if(r.key().equals(Island.current)){Island.describe(r);continue;}
             if(!shown.contains(r.key()) || alert) {
                 if(r==plan.live.get(0) && Island.current==null && Island.start(c,r,!alert))continue;
                 n.notify(r.key(),2,note(c,r,true,!alert,false));

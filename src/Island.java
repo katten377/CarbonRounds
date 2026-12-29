@@ -8,6 +8,13 @@ import static app.carbon.rounds.Plan.Round;
 
 public final class Island extends Service {
     static volatile String current;
+    // Latest metadata for the exact same contest occurrence. No extra timer.
+    private static volatile Round description;
+    static void describe(Round r){if(r.key().equals(current))description=r;}
+    private static Round described(Round fallback){
+        Round r=description;
+        return r!=null && r.key().equals(fallback.key())?r:fallback;
+    }
     static final int ID=40;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private Round round;
@@ -22,13 +29,13 @@ public final class Island extends Service {
             .putExtra("end",r.start).putExtra("silent",silent);
         try {
             if(c.startForegroundService(intent)==null)return false;
-            current=r.key();
+            current=r.key();description=r;
             return true;
         } catch(IllegalStateException|SecurityException denied) {return false;}
     }
     static void stop(Context c) {
         if(current!=null) {
-            current=null;
+            current=null;description=null;
             c.stopService(new Intent(c,Island.class));
         }
     }
@@ -60,10 +67,12 @@ public final class Island extends Service {
     }
     private Notification display(long remaining) {
         String timer=chip(clock(remaining));
-        String title=timer+"  ·  "+(test?Wake.TEST_ROUND:round.name);
+        Round visible=described(round);
+        String title=timer+"  ·  "+(test?Wake.TEST_ROUND:visible.name);
         return Notification.Builder.recoverBuilder(this,template.clone())
             .setShowWhen(false).setUsesChronometer(false).setChronometerCountDown(false)
-            .setContentTitle(title)
+            .setContentTitle(title).setContentText(Wake.message(visible))
+            .setColor(Wake.palette(this).accent)
             .setShortCriticalText(timer)
             .setOnlyAlertOnce(true).build();
     }
@@ -91,7 +100,7 @@ public final class Island extends Service {
     }
     public void onDestroy() {
         handler.removeCallbacks(tick);
-        if(round!=null && round.key().equals(current))current=null;
+        if(round!=null && round.key().equals(current)){current=null;description=null;}
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }

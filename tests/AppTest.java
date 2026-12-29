@@ -109,7 +109,7 @@ public class AppTest {
         CarbonStyle.apply(a.page,a.page.getUrl(),true);
         String style=Shadows.shadowOf(a.page).getLastEvaluatedJavascript();
         assertNotNull(style);assertTrue(style.contains("--canvas:#101113") && style.contains("cr-brand"));
-        assertTrue(style.endsWith("'dark')"));
+        assertTrue(style.endsWith("'dark',\"amber\")"));
         CarbonStyle.apply(a.page,"https://invalid.example",false);
         assertEquals(style,Shadows.shadowOf(a.page).getLastEvaluatedJavascript());
         ctl.pause().stop().destroy();
@@ -292,6 +292,28 @@ public class AppTest {
         assertNull(Wake.note(c,r,true,false,false).headsUpContentView);
         assertEquals("Round",normal.extras.getString(Notification.EXTRA_TITLE));
         assertEquals(Wake.accent(Wake.dark(c)),normal.color);
+    }
+    @Test public void activePreviewRecolorsWithoutExtraNotification(){
+        p.edit().putInt("theme",2).putString("accent","amber").commit();
+        refresh(c);testBanner(c);
+        p.edit().putString("accent","mint").commit();
+        refresh(c);
+        android.service.notification.StatusBarNotification[] all=n.getActiveNotifications();
+        assertEquals(1,Arrays.stream(all).filter(x->"preview".equals(x.getTag())).count());
+        Notification note=Arrays.stream(all).filter(x->"preview".equals(x.getTag()))
+            .findFirst().get().getNotification();
+        assertEquals(0xff9ad5cc,note.color);
+        assertTrue((note.flags&Notification.FLAG_ONLY_ALERT_ONCE)!=0);
+    }
+    @Test public void allAccentNotificationsUsePalette(){
+        for(int mode=1;mode<=2;mode++) for(String accent:CarbonPalette.KEYS){
+            p.edit().putInt("theme",mode).putString("accent",accent).commit();
+            refresh(c);
+            testBanner(c);
+            Notification note=Arrays.stream(n.getActiveNotifications()).filter(x->"preview".equals(x.getTag()))
+                .findFirst().get().getNotification();
+            assertEquals(CarbonPalette.of(mode==2,accent).accent,note.color);
+        }
     }
     @Test public void testUsesRoundAndTheme(){
         for(int mode=1;mode<=2;mode++){

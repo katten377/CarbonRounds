@@ -8,8 +8,8 @@
   color:var(--text);background:var(--canvas);scrollbar-color:var(--stroke) var(--canvas);
   scroll-padding-top:calc(var(--head) + 16px);
 }
-:root[data-flux-theme=dark][data-flux-accent=steel]{--accent:#a9c9e6;--action-ink:#a9c9e6;--selected:#283746}
-:root[data-flux-theme=dark][data-flux-accent=brick]{--accent:#eba89e;--action-ink:#eba89e;--selected:#3d2c2d}
+:root[data-flux-theme=dark][data-flux-accent=steel]{--accent:#8dbce9;--action-ink:#8dbce9;--selected:#23364a}
+:root[data-flux-theme=dark][data-flux-accent=brick]{--accent:#f0a08d;--action-ink:#f0a08d;--selected:#422b2a}
 :root[data-flux-theme=light]{
   color-scheme:light;--canvas:#eeefed;--paper:#fbfbfa;--deep:#f2f3f0;--raised:#e8eae6;--hover:#e1e4df;
   --stroke:#cbd0cb;--text:#232729;--quiet:#545e62;--accent:#74561d;--selected:#eee6d4;--link-ink:#50465c;--action-ink:#74561d;
@@ -17,6 +17,8 @@
 }
 :root[data-flux-theme=light][data-flux-accent=steel]{--accent:#315c7e;--action-ink:#315c7e;--selected:#e1ebf3}
 :root[data-flux-theme=light][data-flux-accent=brick]{--accent:#8d3f37;--action-ink:#8d3f37;--selected:#f1dfdb}
+:root[data-flux-theme=dark][data-flux-accent=mint]{--accent:#9ad5cc;--action-ink:#9ad5cc;--selected:#243b38}
+:root[data-flux-theme=light][data-flux-accent=mint]{--accent:#28665e;--action-ink:#28665e;--selected:#dcece8}
 
 :root[data-flux-theme]{
   & body{background:var(--canvas)!important;color:var(--text)!important}
@@ -542,7 +544,7 @@
 
 :root[data-flux-theme=dark]{--fx-star:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%23a6afbb%22%20stroke-width%3D%221.25%22%20fill%3D%22none%22%20d%3D%22M10%202l2.4%205%205.6.7-4%204%201%205.6-5-2.7-5%202.7%201-5.6-4-4L7.6%207z%22%2F%3E%3C%2Fsvg%3E");--fx-star-on:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%23f5e44c%22%20stroke-width%3D%221.25%22%20fill%3D%22%23e0d45d%22%20d%3D%22M10%202l2.4%205%205.6.7-4%204%201%205.6-5-2.7-5%202.7%201-5.6-4-4L7.6%207z%22%2F%3E%3C%2Fsvg%3E")}
 
-:root[data-flux-theme=dark][data-flux-accent=mist]{--accent:#b198cb;--selected:#362a44;--action-ink:#b198cb}
+:root[data-flux-theme=dark][data-flux-accent=mist]{--accent:#b89ae7;--selected:#3a2a4d;--action-ink:#b89ae7}
 :root[data-flux-theme=light][data-flux-accent=mist]{--accent:#644e7a;--selected:#ebe4f0;--action-ink:#644e7a}
 
 /* Gold is reserved for the active view and actions, not every linked cell. */
@@ -926,7 +928,7 @@
 
 /* Make selecting text visually distinct from hovering a sample case. */
 :root[data-flux-theme=dark] .problem-statement .sample-test :is(pre, pre *)::selection{
-  background:#f5e44c!important;
+  background:var(--accent)!important;
   color:#101113!important;
 }
 

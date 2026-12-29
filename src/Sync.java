@@ -26,12 +26,17 @@ public class Sync extends JobService {
         for(int i=0;i<data.length();i++) {
             JSONObject o=data.getJSONObject(i);
             if(!"BEFORE".equals(o.getString("phase"))) continue;
-            if(o.getLong("startTimeSeconds")<=0 || o.getInt("durationSeconds")<=0 ||
-                o.getString("name").trim().isEmpty() || o.getInt("id")<=0)
+            int id=o.getInt("id"), duration=o.getInt("durationSeconds");
+            String name=o.getString("name");
+            if(duration<=0 || name.trim().isEmpty() || id<=0)
                 throw new JSONException("Incomplete contest");
-            int id=o.getInt("id");
-            if(ids.add(id)) list.add(new Plan.Round(id,o.getString("name"),
-                o.getLong("startTimeSeconds")*1000L,o.getInt("durationSeconds")));
+            // Codeforces Contest.startTimeSeconds is optional. An unscheduled
+            // contest has no safe reminder time; do not throw away other rounds.
+            if(!o.has("startTimeSeconds")) continue;
+            long start=o.getLong("startTimeSeconds");
+            if(start<=0 || start>Long.MAX_VALUE/1000L)
+                throw new JSONException("Invalid contest start");
+            if(ids.add(id)) list.add(new Plan.Round(id,name,start*1000L,duration));
         }
         list.sort(Comparator.comparingLong(r->r.start));
         return list;

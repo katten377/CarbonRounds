@@ -25,6 +25,7 @@ public class Main extends Activity {
     long started;
     long start, renderDay, nextCheck, nextStart;
     int bg, ink, soft, gold, line, surface, raised, selected, accent, positive;
+    CarbonPalette palette;
     boolean settings, busy, active, dark;
     final Handler handler=new Handler(Looper.getMainLooper());
     final Locale ru=new Locale("ru");
@@ -43,6 +44,7 @@ public class Main extends Activity {
         }
     };
     public void onCreate(Bundle state) {
+        setTheme(Wake.dark(this)?R.style.CarbonRoundsDark:R.style.CarbonRoundsLight);
         super.onCreate(state);
         p=prefs(this);
         if(!p.getBoolean("manualOnly",false))
@@ -54,6 +56,7 @@ public class Main extends Activity {
                 if(settings)switchTab(false);else moveTaskToBack(true);
             });
         root=column();
+        root.setBackgroundColor(Wake.palette(this).canvas);
         setContentView(root);
         root.setOnApplyWindowInsetsListener((v,i)->{
             v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
@@ -118,7 +121,7 @@ public class Main extends Activity {
     }
     void box(View v,int color,int radius) {
         GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));
-        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x337F8082),g,null));
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x20000000|(ink&0xffffff)),g,null));
     }
     TextView action(LinearLayout parent,String text,boolean primary,Runnable work) {
         TextView t=label(parent,text,15,primary?gold:ink,true);
@@ -141,21 +144,19 @@ public class Main extends Activity {
     void switchTab(boolean target) {if(settings!=target){settings=target;render(true);}}
     void render(boolean animate) {
         handler.removeCallbacks(tick);countdown=null;
-        dark=Wake.dark(this);
-        accent=Wake.accent(dark);
-        positive=dark?0xffa2e8b3:0xff296143;
-        bg=dark?0xff101113:0xffeeefed; ink=dark?0xffd8dade:0xff232729;
-        gold=dark?0xffe0d45d:0xff74561d; soft=dark?0xffb6bbc3:0xff545e62;
-        line=dark?0xff303338:0xffcbd0cb; surface=dark?0xff191b1e:0xfffbfbfa;
-        raised=dark?0xff202328:0xffe8eae6;
-        selected=dark?0xff35331e:0xffeee6d4;
+        palette=Wake.palette(this); dark=palette.dark;
+        accent=palette.accent; positive=palette.positive;
+        bg=palette.canvas; ink=palette.text;
+        gold=palette.action; soft=palette.quiet;
+        line=palette.stroke; surface=palette.paper;
+        raised=palette.raised; selected=palette.selected;
         getWindow().getDecorView().setSystemUiVisibility(dark?0:0x2010);
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
         int y=scroll==null||animate?0:scroll.getScrollY();
         if(refreshIcon!=null)refreshIcon.clearAnimation();
         root.removeAllViews();root.setBackgroundColor(bg);
         LinearLayout top=row(root);top.setPadding(dp(17),dp(4),dp(9),dp(4));
-        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.cf);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.cf);mark.setColorFilter(accent);
         top.addView(mark,dp(26),dp(26));
         top.addView(new View(this),dp(10),1);
         top.setMinimumHeight(dp(56));
@@ -187,7 +188,7 @@ public class Main extends Activity {
             TextView v=action(nav,tab?"Настройки":"Туры",false,()->switchTab(tab));
             grow(v);v.setSelected(tab==settings);
             if(narrow(260))v.setTextSize(13);
-            if(tab==settings){box(v,raised,12);v.setTextColor(accent);}else {box(v,0,12);v.setTextColor(soft);}
+            if(tab==settings){box(v,selected,12);v.setTextColor(accent);}else {box(v,0,12);v.setTextColor(soft);}
         }
         if(animate){body.setAlpha(0f);body.animate().alpha(1f).setDuration(160).start();}
         ScrollView current=scroll;
@@ -316,8 +317,8 @@ public class Main extends Activity {
             skipButton.setTextSize(13);
             skipButton.setContentDescription((muted?"Вернуть тур ":"Пропустить тур ")+r.name);
             skipButton.setPadding(dp(12),dp(4),dp(12),dp(4));
-            skipButton.setTextColor(muted?gold:dark?0xffff7676:0xffba151c);
-            box(skipButton,muted?selected:(dark?0xff351c20:0xffffe6e5),12);
+            skipButton.setTextColor(muted?gold:palette.negative);
+            box(skipButton,muted?selected:palette.negativeSurface,12);
             if(stacked){
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
                 lp.gravity=Gravity.END;
@@ -340,10 +341,11 @@ public class Main extends Activity {
             v.setSelected(p.getInt("theme",0)==i);v.setPadding(0,0,0,0);
             if(narrow(278))v.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));else grow(v);
         }
+        setting("Акцент",CarbonPalette.LABELS[CarbonPalette.index(palette.key)],this::chooseAccent);
         space(20);rule();space(12);
         Switch toggle=new Switch(this);toggle.setText("Уведомления");toggle.setTextColor(ink);
         toggle.setTextSize(17);toggle.setTypeface(Typeface.create("sans-serif-medium",0));toggle.setMinHeight(dp(48));toggle.setChecked(p.getBoolean("enabled",true));
-        toggle.setThumbTintList(ColorStateList.valueOf(toggle.isChecked()?gold:soft));
+        toggle.setThumbTintList(ColorStateList.valueOf(toggle.isChecked()?accent:soft));
         toggle.setTrackTintList(ColorStateList.valueOf(line));body.addView(toggle,-1,-2);
         toggle.setOnCheckedChangeListener((v,on)->save(p.edit().putBoolean("enabled",on)));
         if(toggle.isChecked()) {
@@ -360,13 +362,13 @@ public class Main extends Activity {
             }
             int time=p.getInt("morning",600);
             setting("Утренняя сводка",String.format(ru,"%02d:%02d",time/60,time%60),()->
-                new TimePickerDialog(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert,(v,h,m)->save(p.edit().putInt("morning",60*h+m)),time/60,time%60,true).show());
+                new TimePickerDialog(this,dialogStyle(),(v,h,m)->save(p.edit().putInt("morning",60*h+m)),time/60,time%60,true).show());
             setting("За сколько минут",p.getString("minutes","30, 10"),this::editMinutes);
             if(Build.VERSION.SDK_INT>=36 && !getSystemService(NotificationManager.class).canPostPromotedNotifications())
                 label(body,"Android не разрешил Live Updates. Отсчёт останется в шторке.",14,soft,false);
             action(body,"Тест уведомлений",false,()->{
                 if(!allowed(this)){notificationSettings();return;}
-                new AlertDialog.Builder(this,dark?4:5).setTitle("Тест уведомлений")
+                new AlertDialog.Builder(this,dialogStyle()).setTitle("Тест уведомлений")
                     .setItems(new String[]{"Всплывающий баннер","Обратный отсчёт"},(dialog,index)->{
                         if(index==0)Wake.testBanner(this);else Wake.test(this);
                     }).show();
@@ -408,8 +410,21 @@ public class Main extends Activity {
         val.setTextColor(gold);val.setFontFeatureSettings("tnum");
         val.setEllipsize(android.text.TextUtils.TruncateAt.END);l.setOnClickListener(v->run.run());
     }
+    int dialogStyle(){
+        int index=CarbonPalette.index(palette.key);
+        int[] styles=dark
+            ?new int[]{R.style.CarbonDialogDark,R.style.CarbonDialogDarkMist,R.style.CarbonDialogDarkSteel,R.style.CarbonDialogDarkBrick,R.style.CarbonDialogDarkMint}
+            :new int[]{R.style.CarbonDialogLight,R.style.CarbonDialogLightMist,R.style.CarbonDialogLightSteel,R.style.CarbonDialogLightBrick,R.style.CarbonDialogLightMint};
+        return styles[index];
+    }
+    void chooseAccent(){
+        new AlertDialog.Builder(this,dialogStyle()).setTitle("Акцент")
+            .setSingleChoiceItems(CarbonPalette.LABELS,CarbonPalette.index(palette.key),(dialog,index)->{
+                dialog.dismiss();save(p.edit().putString("accent",CarbonPalette.KEYS[index]));
+            }).setNegativeButton("Отмена",null).show();
+    }
     void editMinutes() {
-        AlertDialog.Builder builder=new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert);
+        AlertDialog.Builder builder=new AlertDialog.Builder(this,dialogStyle());
         EditText input=new EditText(builder.getContext());
         input.setText(p.getString("minutes","30, 10"));input.setSingleLine();
         input.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789, ;"));

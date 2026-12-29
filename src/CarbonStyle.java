@@ -22,7 +22,8 @@ final class CarbonStyle {
                 String css=asset(v,"flux.css")+"\n"+asset(v,"mobile.css");
                 script=asset(v,"theme.js")+"("+JSONObject.quote(css)+",";
             }
-            v.evaluateJavascript(script+(dark?"'dark'":"'light'")+")",ready==null?null:ignored->ready.run());
+            String accent=Wake.palette(v.getContext()).key;
+            v.evaluateJavascript(script+(dark?"'dark'":"'light'")+","+JSONObject.quote(accent)+")",ready==null?null:ignored->ready.run());
         }catch(IOException e){android.util.Log.w("CarbonRounds","Theme unavailable");if(ready!=null)ready.run();}
     }
 }

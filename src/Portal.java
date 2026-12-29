@@ -49,6 +49,7 @@ public class Portal extends Activity {
         b.setOnClickListener(v->action.run());bar.addView(b,dp(52),dp(52));
     }
     public void onCreate(Bundle state) {
+        setTheme(Wake.dark(this)?R.style.CarbonRoundsDark:R.style.CarbonRoundsLight);
         super.onCreate(state);
         visible=true;
         if(worker!=null)worker.finish(null);
@@ -61,9 +62,9 @@ public class Portal extends Activity {
             v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
                 i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
         });
-        dark=Wake.dark(this);
-        int bg=dark?0xff101113:0xffeeefed;
-        accent=dark?0xffe0d45d:0xff74561d;
+        CarbonPalette palette=Wake.palette(this);dark=palette.dark;
+        int bg=palette.canvas;
+        accent=palette.action;
         root.setBackgroundColor(bg);
         getWindow().getDecorView().setSystemUiVisibility(dark?0:0x2010);
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
@@ -74,7 +75,7 @@ public class Portal extends Activity {
         title=new TextView(this);title.setText("codeforces.com");title.setGravity(Gravity.CENTER);
         title.setTextSize(17);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
-        title.setTextColor(dark?0xffd8dade:0xff232729);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        title.setTextColor(palette.text);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         icon(bar,R.drawable.external,"Открыть в браузере",this::external);
         setContentView(root);
         try {
