@@ -92,59 +92,50 @@ A physical iPhone install requires a legitimate development-signed build via
 Xcode or approved distribution through Apple; no signing credentials or
 personal identifiers are committed.
 
-## Install on your own iPhone (free, Mac required)
+## Установка на свой iPhone / Install on your iPhone
 
-For personal use, Apple's official Xcode development signing works with a
-free Apple Account (*Personal Team*). You do not need a paid membership for
-testing on your own device.
+**Важно / Important.** [Релиз 1.0.0](https://github.com/katten377/CarbonRounds/releases/tag/v1.0.0) содержит исходники и два iOS QA-архива.
 
-1. Download the 1.0.0 source from the release. On a Mac with Xcode and
-   XcodeGen, run `cd ios` then `xcodegen generate --spec project.yml`.
-2. Open `CarbonRounds.xcodeproj` in Xcode. Add your own Apple Account in
-   Xcode Settings → Accounts. In the CarbonRounds target's Signing &
-   Capabilities settings, choose your Personal Team and automatic signing.
-   If Xcode reports that the bundle identifier is unavailable, choose your
-   own unique identifier.
-3. Connect and unlock your own iPhone. Choose it as the run destination in
-   Xcode and run the app. Follow Apple's on-device prompts if required.
-4. A free Personal Team provisioning profile expires after seven days.
-   Rebuild/reinstall using Xcode before it expires. Apple also limits
-   the number of apps and device registrations for free provisioning.
+| Файл / File | Назначение / Purpose |
+| --- | --- |
+| Source code | Сборка и собственная подпись через Xcode / Build and personal signing with Xcode |
+| `unsigned-iphoneos-arm64.app.zip` | Неподписанная сборка для устройства, не IPA и не установщик / Unsigned device build, not an IPA or installer |
+| `unsigned-simulator.zip` | Только проверка в iPhone Simulator / iPhone Simulator only |
+| Android APK | Для Android, не iPhone / Android only, not iPhone |
 
-The release's unsigned iPhoneOS .app.zip is a build-only artifact, not an
-installable IPA. The separate simulator ZIP runs only in an iPhone
-Simulator. Physical-device installation has not been tested for this
-release. Never share your Apple Account credentials with the project.
+Готового устанавливаемого без подписи iOS-файла, App Store, TestFlight или проверенной установки на реальном iPhone пока нет. There is no direct-install iOS release or verified physical-device installation yet.
 
-[Apple: Developer account and Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account) ·
-[Apple: Distributing apps to development devices](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
+### macOS — официальный бесплатный способ / Official free path
 
-## Установка на свой iPhone (бесплатно, нужен Mac)
+Требуется iPhone с iOS 17+, Mac с Xcode, совместимым с iOS устройства по [таблице Apple](https://developer.apple.com/xcode/system-requirements/), [XcodeGen 2.44.0](https://github.com/yonaskolb/XcodeGen/releases/tag/2.44.0) и собственный Apple Account. CI v1.0.0 проверен на Xcode 16.4 / SDK 18.5 / iPhone 16 Simulator; arm64 iPhoneOS собран, но не подписан.
 
-Неподписанный архив iPhoneOS из GitHub не устанавливается напрямую. Для
-личной установки приложение можно подписать своим бесплатным Apple Account
-через Xcode (Personal Team), без покупки Apple Developer Program.
+1. Скачайте Source code из v1.0.0. На Mac из корня проекта:
+   ```sh
+   cd ios
+   xcodegen generate --spec project.yml
+   open CarbonRounds.xcodeproj
+   ```
+2. В Xcode → Settings → Accounts войдите в свой Apple Account. В цели `CarbonRounds` → Signing & Capabilities выберите Personal Team и включите автоматическую подпись. При конфликте Bundle Identifier задайте уникальный собственный идентификатор; сохраните его для обновлений.
+3. Подключите и разблокируйте свой iPhone. Подтвердите доверие компьютеру и, если нужно, включите Developer Mode по [инструкции Apple](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). В Xcode выберите `CarbonRounds` и свой iPhone как устройство запуска, нажмите Run.
+4. Бесплатный профиль прекращает действовать через **7 дней**. Повторно соберите и установите через тот же Personal Team и Bundle Identifier. Apple ограничивает 3 приложения на устройство, 10 App IDs и 3 зарегистрированных устройства на 7 дней.
 
-1. Скачайте исходники релиза. На Mac с Xcode и XcodeGen выполните
-   `cd ios` и `xcodegen generate --spec project.yml`.
-2. Откройте `CarbonRounds.xcodeproj`. В Xcode Settings → Accounts добавьте
-   свой Apple Account. В цели CarbonRounds, разделе Signing & Capabilities,
-   включите автоматическую подпись и выберите Personal Team. Если Xcode
-   сообщает, что идентификатор приложения недоступен, задайте свой уникальный
-   Bundle Identifier.
-3. Подключите и разблокируйте собственный iPhone (iOS 17+), выберите его
-   как устройство запуска в Xcode и нажмите Run. Следуйте системным
-   инструкциям Apple.
-4. Бесплатный профиль действует 7 дней: до истечения срока потребуется
-   пересобрать и переустановить приложение через Xcode.
+Requirements: iOS 17+ iPhone, a Mac running Xcode compatible with the phone's iOS (see [Apple's matrix](https://developer.apple.com/xcode/system-requirements/)), XcodeGen 2.44.0 and your own Apple Account. The verified toolchain is Xcode 16.4/SDK 18.5, with Simulator tests and an unsigned arm64 build. Download the source at v1.0.0 and run the commands above. In Xcode add your account, select the CarbonRounds target, enable automatic signing and select Personal Team; use your own unique bundle identifier if required. Connect and unlock your phone, follow Apple's on-device prompts, select the device and Run. Rebuild and reinstall with the same team/identifier every seven days; free profiles allow up to three apps per device, ten App IDs and three devices over seven days.
 
-Если есть только Windows или сам iPhone, официального Xcode-пути установки
-нет. Архив для симулятора не предназначен для физического iPhone.
-Установка на реальное устройство пока не проверялась создателями релиза.
-Не передавайте проекту Apple Account, пароли, коды или файлы подписи.
+[Apple: Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account) · [Apple: Run on a device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
 
-[Ограничения Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account) ·
-[Запуск на реальном устройстве](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
+### Windows и сторонние инструменты / Windows and third-party tools
+
+На Windows нет официального Xcode. [AltStore Classic](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) и [Sideloadly](https://sideloadly.io/faq) документируют личную подпись стандартных IPA с собственным аккаунтом. Это сторонние варианты, не Apple Xcode. Для CarbonRounds 1.0.0 они не проверены, а совместимый IPA отсутствует. Не переименовывайте QA ZIP в IPA. При появлении отдельно проверенного стандартного IPA потребуется проверка совместимости.
+
+Windows cannot run official Xcode. AltStore Classic and Sideloadly document signing standard IPA files using your own account, but neither has been tested with CarbonRounds. v1.0.0 does not supply a standard IPA; renaming its ZIP does not make one. As of 29 Dec 2026 there are open user reports of AltServer sign-in error -20970 on [Windows](https://github.com/altstoreio/AltStore/issues/1924) and [macOS](https://github.com/altstoreio/AltStore/issues/1922); no reliable fix is confirmed. Never share credentials, 2FA codes, pairing files, certificates, profiles or device identifiers with CarbonRounds or strangers.
+
+### QA на настоящем устройстве / Help verify on hardware
+
+Если вы самостоятельно установили приложение на свой iPhone, [откройте issue](https://github.com/katten377/CarbonRounds/issues) с версией приложения и Xcode, моделью (без серийного номера), iOS и результатами: запуск, перезапуск, повторная установка, разрешение/запрет уведомлений, 30/10 мин при заблокированном экране, Skip/Restore, изменение расписания/часового пояса, offline cache, утренняя сводка и режим Focus. Dynamic Island **не реализован в 1.0.0**. При его появлении нужна отдельная проверка на совместимом физическом iPhone, включая обычное уведомление при отсутствии поддержки.
+
+If you self-install, report the app/Xcode/iOS version, phone model (no serial), and pass/fail for startup, restart, same-identity reinstallation, notification permission, scheduled 30/10-minute reminders while locked, skip/restore, schedule/timezone changes, offline cache, daily summary and Focus. Dynamic Island is not implemented in 1.0.0; test it only when a later release actually implements it. Strip personal data from logs and screenshots.
+
+Похожие открытые проекты, использующие документацию личной сборки (не зависимости CarbonRounds): [YorkNotify](https://github.com/york9675/YorkNotify), [Homejudge](https://github.com/VanshKharb/homejudge), [Matter](https://github.com/current/matter). Ни одно их утверждение не доказывает установку CarbonRounds.
 
 ## Primary technical references
 
