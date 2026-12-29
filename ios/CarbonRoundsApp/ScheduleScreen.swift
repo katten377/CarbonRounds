@@ -122,6 +122,7 @@ private struct ContestCard: View {
             Link(destination: contest.contestURL) {
                 Text(contest.name)
                     .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.leading)
                     .foregroundStyle(muted ? theme.quiet : theme.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -172,7 +173,6 @@ private struct ContestCard: View {
         .overlay {
             RoundedRectangle(cornerRadius: 18).strokeBorder(theme.stroke, lineWidth: 1)
         }
-        .accessibilityIdentifier("contest.\(contest.id)")
     }
 
     private var startText: some View {
@@ -196,8 +196,15 @@ private struct ContestCard: View {
 
     private var registration: some View {
         Link(destination: contest.registrationURL) {
-            Text(muted ? "Тур пропущен" : "Регистрация на сайте")
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 4) {
+                Text(muted ? "Тур пропущен" : "Регистрация")
+                    .fixedSize(horizontal: false, vertical: true)
+                if !muted {
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+            }
         }
         .buttonStyle(CarbonButtonStyle(fill: theme.raised,
                                        foreground: muted ? theme.quiet : theme.text, border: nil))

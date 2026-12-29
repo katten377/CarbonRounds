@@ -43,6 +43,8 @@ struct SettingsScreen: View {
                             valueRow("За сколько минут", remindersLabel)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("За сколько минут")
+                        .accessibilityValue(remindersLabel)
                         .accessibilityIdentifier("reminders.edit")
 
                         separator
@@ -338,6 +340,7 @@ private struct ReminderEditor: View {
     var onSave: ([Int]) -> Void
     @State private var input: String
     @State private var validationError = false
+    @FocusState private var inputFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(minutes: [Int], theme: CarbonTheme, onSave: @escaping ([Int]) -> Void) {
@@ -356,21 +359,41 @@ private struct ReminderEditor: View {
                 Text("От 1 до 10 080 минут. Разделяйте значения запятыми, например: 60, 30, 10.")
                     .font(.subheadline)
                     .foregroundStyle(theme.quiet)
-                TextField("30, 10", text: $input, axis: .vertical)
-                    .keyboardType(.numbersAndPunctuation)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .lineLimit(1...4)
-                    .font(.body.monospacedDigit())
-                    .padding(12)
-                    .background(theme.raised, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(theme.text)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(validationError ? theme.negative : theme.stroke, lineWidth: 1)
+                HStack(alignment: .top, spacing: 2) {
+                    TextField("30, 10", text: $input, axis: .vertical)
+                        .keyboardType(.numbersAndPunctuation)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .lineLimit(1...4)
+                        .font(.body.monospacedDigit())
+                        .padding(.leading, 12)
+                        .padding(.vertical, 12)
+                        .foregroundStyle(theme.text)
+                        .focused($inputFocused)
+                        .accessibilityLabel("Интервалы в минутах")
+                        .accessibilityIdentifier("reminders.input")
+                    Button {
+                        input = ""
+                        validationError = false
+                        inputFocused = true
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(theme.quiet)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("Интервалы в минутах")
-                    .accessibilityIdentifier("reminders.input")
+                    .buttonStyle(.plain)
+                    .disabled(input.isEmpty)
+                    .opacity(input.isEmpty ? 0.4 : 1)
+                    .accessibilityLabel("Очистить интервалы")
+                    .accessibilityIdentifier("reminders.clear")
+                }
+                .background(theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(validationError ? theme.negative : theme.stroke, lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
                 if validationError {
                     Text("Введите положительные целые числа от 1 до 10 080.")
                         .font(.footnote)

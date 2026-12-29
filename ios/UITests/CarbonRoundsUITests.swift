@@ -86,10 +86,12 @@ final class CarbonRoundsUITests: XCTestCase {
 
         let input = app.descendants(matching: .any)["reminders.input"].firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 5))
+        let clear = app.buttons["reminders.clear"]
+        XCTAssertTrue(clear.isHittable)
+        clear.tap()
         input.tap()
-        let original = input.value as? String ?? "30, 10"
-        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: original.count + 1))
         input.typeText("0")
+        XCTAssertEqual(input.value as? String, "0", "Exercise validation with an actual invalid value")
 
         let save = app.buttons["reminders.save"]
         visible(save, in: app)
@@ -97,12 +99,14 @@ final class CarbonRoundsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["reminders.error"].waitForExistence(timeout: 5))
         capture("08-invalid-reminder-interval")
 
+        clear.tap()
         input.tap()
-        input.typeText(XCUIKeyboardKey.delete.rawValue + "60, 10")
+        input.typeText("60, 10")
+        XCTAssertEqual(input.value as? String, "60, 10")
         visible(save, in: app)
         save.tap()
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
-        XCTAssertTrue(edit.label.contains("60"))
+        XCTAssertEqual(edit.value as? String, "60, 10", "Settings must reflect the saved intervals")
     }
 
     func testAccessibilitySizeControlsRemainReachable() {
