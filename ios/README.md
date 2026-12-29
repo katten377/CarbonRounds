@@ -119,6 +119,33 @@ release. Never share your Apple Account credentials with the project.
 [Apple: Developer account and Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account) ·
 [Apple: Distributing apps to development devices](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
 
+## Установка на свой iPhone (бесплатно, нужен Mac)
+
+Неподписанный архив iPhoneOS из GitHub не устанавливается напрямую. Для
+личной установки приложение можно подписать своим бесплатным Apple Account
+через Xcode (Personal Team), без покупки Apple Developer Program.
+
+1. Скачайте исходники релиза. На Mac с Xcode и XcodeGen выполните
+   `cd ios` и `xcodegen generate --spec project.yml`.
+2. Откройте `CarbonRounds.xcodeproj`. В Xcode Settings → Accounts добавьте
+   свой Apple Account. В цели CarbonRounds, разделе Signing & Capabilities,
+   включите автоматическую подпись и выберите Personal Team. Если Xcode
+   сообщает, что идентификатор приложения недоступен, задайте свой уникальный
+   Bundle Identifier.
+3. Подключите и разблокируйте собственный iPhone (iOS 17+), выберите его
+   как устройство запуска в Xcode и нажмите Run. Следуйте системным
+   инструкциям Apple.
+4. Бесплатный профиль действует 7 дней: до истечения срока потребуется
+   пересобрать и переустановить приложение через Xcode.
+
+Если есть только Windows или сам iPhone, официального Xcode-пути установки
+нет. Архив для симулятора не предназначен для физического iPhone.
+Установка на реальное устройство пока не проверялась создателями релиза.
+Не передавайте проекту Apple Account, пароли, коды или файлы подписи.
+
+[Ограничения Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account) ·
+[Запуск на реальном устройстве](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
+
 ## Primary technical references
 
 - [Public Codeforces API](https://codeforces.com/apiHelp/)
