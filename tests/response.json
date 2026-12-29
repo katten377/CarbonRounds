@@ -1,0 +1,206 @@
+{
+  "status": "OK",
+  "result": [
+    {
+      "id": 2307,
+      "name": "Codeforces Round (Div. 2)",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1799332500,
+      "relativeTimeSeconds": -1396679
+    },
+    {
+      "id": 2306,
+      "name": "Hello 2027",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 10800,
+      "startTimeSeconds": 1799159700,
+      "relativeTimeSeconds": -1223879
+    },
+    {
+      "id": 2301,
+      "name": "Good Bye 2026",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 10800,
+      "startTimeSeconds": 1798554900,
+      "relativeTimeSeconds": -619079
+    },
+    {
+      "id": 2300,
+      "name": "Codeforces Round 1144 (Div. 2)",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1798295700,
+      "relativeTimeSeconds": -359879
+    },
+    {
+      "id": 2305,
+      "name": "Codeforces Round 1143 (Div. 3)",
+      "type": "ICPC",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 9000,
+      "startTimeSeconds": 1798122900,
+      "relativeTimeSeconds": -187079
+    },
+    {
+      "id": 2302,
+      "name": "Codeforces Round 1142 (Div. 1)",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 10800,
+      "startTimeSeconds": 1797950100,
+      "relativeTimeSeconds": -14279
+    },
+    {
+      "id": 2303,
+      "name": "Codeforces Round 1142 (Div. 2)",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 10800,
+      "startTimeSeconds": 1797950100,
+      "relativeTimeSeconds": -14279
+    },
+    {
+      "id": 2304,
+      "name": "Codeforces Round 1142 (Div. 3)",
+      "type": "CF",
+      "phase": "BEFORE",
+      "frozen": false,
+      "durationSeconds": 10800,
+      "startTimeSeconds": 1797950100,
+      "relativeTimeSeconds": -14279
+    },
+    {
+      "id": 2299,
+      "name": "2026-2027 ICPC, SWERC (Unrated, Online Mirror, ICPC Rules, Teams Preferred)",
+      "type": "ICPC",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 18000,
+      "freezeDurationSeconds": 3600,
+      "startTimeSeconds": 1797757500,
+      "relativeTimeSeconds": 178321
+    },
+    {
+      "id": 2297,
+      "name": "Codeforces Round 1141 (Div. 2)",
+      "type": "CF",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1797345300,
+      "relativeTimeSeconds": 590521
+    },
+    {
+      "id": 2293,
+      "name": "Educational Codeforces Round 197 (Rated for Div. 2)",
+      "type": "ICPC",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1797258900,
+      "relativeTimeSeconds": 676921
+    },
+    {
+      "id": 2296,
+      "name": "2026-2027 ICPC, NERC, Northern Eurasia Finals (Unrated, Online Mirror, ICPC Rules, Teams Preferred)",
+      "type": "ICPC",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 18000,
+      "startTimeSeconds": 1797149100,
+      "relativeTimeSeconds": 786721
+    },
+    {
+      "id": 2295,
+      "name": "Codeforces Round 1140 (Div. 3)",
+      "type": "ICPC",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 8100,
+      "startTimeSeconds": 1797000300,
+      "relativeTimeSeconds": 935521
+    },
+    {
+      "id": 2282,
+      "name": "Kotlin Heroes: Episode 15",
+      "type": "ICPC",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 9000,
+      "startTimeSeconds": 1796740500,
+      "relativeTimeSeconds": 1195321
+    },
+    {
+      "id": 2291,
+      "name": "ICPC 2026 Online Challenge 2 powered by Huawei",
+      "type": "IOI",
+      "phase": "CODING",
+      "frozen": false,
+      "durationSeconds": 1209600,
+      "startTimeSeconds": 1796727600,
+      "relativeTimeSeconds": 1208220
+    },
+    {
+      "id": 2294,
+      "name": "Codeforces Round 1139 (Div. 2)",
+      "type": "CF",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1796481300,
+      "relativeTimeSeconds": 1454521
+    },
+    {
+      "id": 2286,
+      "name": "Kotlin Heroes: Practice 15",
+      "type": "ICPC",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 604800,
+      "startTimeSeconds": 1796135400,
+      "relativeTimeSeconds": 1800421
+    },
+    {
+      "id": 2292,
+      "name": "Codeforces Round 1138 (Div. 3)",
+      "type": "ICPC",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 8100,
+      "startTimeSeconds": 1795790100,
+      "relativeTimeSeconds": 2145721
+    },
+    {
+      "id": 2289,
+      "name": "Codeforces Round 1137 (Div. 2)",
+      "type": "CF",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1795338300,
+      "relativeTimeSeconds": 2597521
+    },
+    {
+      "id": 2287,
+      "name": "Codeforces Round 1136 (Div. 1)",
+      "type": "CF",
+      "phase": "FINISHED",
+      "frozen": false,
+      "durationSeconds": 7200,
+      "startTimeSeconds": 1795271700,
+      "relativeTimeSeconds": 2664121
+    }
+  ]
+}

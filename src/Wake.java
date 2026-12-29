@@ -1,0 +1,193 @@
+package app.carbon.rounds;
+
+import android.app.*;
+import android.app.job.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.service.notification.StatusBarNotification;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import static android.app.PendingIntent.*;
+import static app.carbon.rounds.Plan.*;
+
+public class Wake extends BroadcastReceiver {
+    static final String CHANNEL="rounds", TIMER="countdown";
+    static final String TEST_ROUND="Test Round";
+    static boolean dark(Context c) {
+        int theme=prefs(c).getInt("theme",0);
+        return theme==2 || (theme==0 && (c.getResources().getConfiguration().uiMode &
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES);
+    }
+    static int accent(boolean dark){return dark?0xfff5e44c:0xff74561d;}
+    static final int FLAGS=FLAG_IMMUTABLE|FLAG_UPDATE_CURRENT;
+    static final DateTimeFormatter CLOCK=DateTimeFormatter.ofPattern("HH:mm");
+    static SharedPreferences prefs(Context c) {return c.getSharedPreferences("rounds",0);}
+    static Set<String> copy(SharedPreferences p,String key) {
+        return new HashSet<>(p.getStringSet(key,Collections.emptySet()));
+    }
+    static boolean precise(Context c) {
+        return Build.VERSION.SDK_INT<31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
+    }
+    static boolean allowed(Context c) {
+        NotificationManager n=c.getSystemService(NotificationManager.class);
+        NotificationChannel ch=n.getNotificationChannel(CHANNEL);
+        return n.areNotificationsEnabled() && (ch==null || ch.getImportance()>0);
+    }
+    public void onReceive(Context c,Intent intent) {
+        String key=intent.getStringExtra("hide");
+        if(key!=null) {
+            synchronized(Wake.class) {
+                Set<String> sent=copy(prefs(c),"sent");
+                sent.add("hide:"+key);
+                if(key.equals(Island.current))Island.stop(c);
+                prefs(c).edit().putStringSet("sent",sent).apply();
+                c.getSystemService(NotificationManager.class).cancel(key,2);
+            }
+        }
+        Sync.schedule(c);
+        refresh(c);
+        if(Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+            JobScheduler scheduler=c.getSystemService(JobScheduler.class);
+            scheduler.schedule(new JobInfo.Builder(78,new ComponentName(c,Sync.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        }
+    }
+
+    static void alarm(Context c,long when) {
+        AlarmManager a=c.getSystemService(AlarmManager.class);
+        PendingIntent pi=getBroadcast(c,0,new Intent(c,Wake.class).setAction("tick"),FLAGS);
+        if(when==Long.MAX_VALUE) {a.cancel(pi);return;}
+        if(precise(c)) {
+            try {a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);return;}
+            catch(SecurityException ignored) {}
+        }
+        a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);
+    }
+
+    static String time(Round r) {return CLOCK.format(r.local(ZoneId.systemDefault()));}
+    static Intent link(String path) {
+        Intent view=new Intent(Intent.ACTION_VIEW,Uri.parse("https://codeforces.com/"+path));
+        Bundle tab=new Bundle();
+        tab.putBinder("android.support.customtabs.extra.SESSION",null);
+        view.putExtras(tab);
+        return view;
+    }
+    static PendingIntent main(Context c) {
+        return getActivity(c,0,new Intent(c,Main.class).setAction("rounds"),FLAGS);
+    }
+    static Notification.Builder base(Context c,String channel,String title,String body) {
+        return new Notification.Builder(c,channel).setSmallIcon(R.drawable.timer).setColor(accent(dark(c)))
+            .setContentTitle(title).setContentText(body)
+            .setContentIntent(main(c)).setCategory(Notification.CATEGORY_REMINDER)
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true);
+    }
+    static void testBanner(Context c){
+        NotificationManager n=c.getSystemService(NotificationManager.class);
+        String heading="Начало в "+CLOCK.format(LocalTime.now().plusMinutes(10));
+        n.notify("preview",4,base(c,CHANNEL,TEST_ROUND,heading)
+            .setTimeoutAfter(15000).build());
+    }
+    static Notification note(Context c,Round r,boolean timer,boolean silent,boolean test) {
+        String msg="Начало в "+time(r);
+        Notification.Builder b=base(c,silent?TIMER:CHANNEL,test?TEST_ROUND:r.name,msg)
+            .setTimeoutAfter(Math.max(1,r.start-System.currentTimeMillis()));
+        if(!test) {
+            Registration.State state=Registration.state(prefs(c),r,System.currentTimeMillis());
+            boolean available=!Account.joined(prefs(c),r.id) &&
+                (state==Registration.State.OPEN||state==Registration.State.UNKNOWN);
+            PendingIntent reg=getActivity(c,r.id,available?Portal.intent(c,r.id):link("contest/"+r.id),FLAGS);
+            b.setContentIntent(getActivity(c,r.id,link("contest/"+r.id),FLAGS))
+             .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,available?(state==Registration.State.OPEN?"Регистрация":"Проверить на сайте"):"Открыть тур",reg).build());
+        }
+        if(timer) {
+            b.setOnlyAlertOnce(true);
+            b.setWhen(r.start).setShowWhen(true).setUsesChronometer(true)
+             .setChronometerCountDown(true).setOngoing(true).setAutoCancel(false);
+            if(Build.VERSION.SDK_INT>=36) b.getExtras().putBoolean("android.requestPromotedOngoing",true);
+            Intent hide=new Intent(c,Wake.class).setAction("hide").setData(Uri.parse("carbon:"+r.key()))
+                .putExtra("hide",r.key());
+            PendingIntent dismiss=getBroadcast(c,r.id,hide,FLAGS);
+            b.setDeleteIntent(dismiss).addAction(new Notification.Action.Builder(
+                (android.graphics.drawable.Icon)null,"Скрыть",dismiss).build());
+        } else b.setStyle(new Notification.BigTextStyle().bigText(msg));
+        return b.build();
+    }
+    static void test(Context c) {
+        Round sample=new Round(-1,TEST_ROUND,System.currentTimeMillis()+90000,90);
+        NotificationManager n=c.getSystemService(NotificationManager.class);
+        for(StatusBarNotification old:n.getActiveNotifications())
+            if(old.getId()==2 && old.getTag()!=null && old.getTag().startsWith("-1@")) n.cancel(old.getTag(),2);
+        if(!Island.start(c,sample,false)) n.notify(sample.key(),2,note(c,sample,true,false,true));
+    }
+
+    static synchronized void refresh(Context c) {
+        NotificationManager n=c.getSystemService(NotificationManager.class);
+        n.createNotificationChannel(new NotificationChannel(CHANNEL,"Туры и сводка",NotificationManager.IMPORTANCE_HIGH));
+        n.createNotificationChannel(new NotificationChannel(TIMER,"Тихий отсчёт",NotificationManager.IMPORTANCE_LOW));
+        SharedPreferences p=prefs(c);
+        boolean enabled=p.getBoolean("enabled",true);
+        Set<String> sent=copy(p,"sent"), skip=copy(p,"skip");
+        long now=System.currentTimeMillis();
+        ZoneId zone=ZoneId.systemDefault();
+        List<Round> rounds=Sync.cached(c);
+        Plan plan=new Plan(rounds,skip,sent,intervals(p.getString("minutes","30, 10")),
+            p.getInt("morning",600),zone,now,enabled);
+        alarm(c,plan.next);
+        if(!enabled) {Island.stop(c);n.cancelAll();return;}
+        if(!allowed(c)) return;
+        Set<String> live=new HashSet<>(), shown=new HashSet<>();
+        for(Round r:plan.live) live.add(r.key());
+        String running=Island.current;
+        if(running!=null && !running.startsWith("-1@") && !live.contains(running))Island.stop(c);
+        boolean digestVisible=false;
+        for(StatusBarNotification old:n.getActiveNotifications()) {
+            String tag=old.getTag();
+            if(old.getId()==2 && tag!=null && !tag.startsWith("-1@")) {
+                if(!live.contains(tag)) n.cancel(tag,2);
+                else shown.add(tag);
+            }
+            if(old.getId()==1 && !plan.valid.contains(tag)) n.cancel(tag,1);
+            if(old.getId()==3) {
+                if(!plan.day.equals(tag) || plan.today.isEmpty()) n.cancel(tag,3);
+                else digestVisible=true;
+            }
+        }
+        if(plan.digest || digestVisible) {
+            StringJoiner lines=new StringJoiner("\n");
+            for(Round r:plan.today) lines.add(time(r)+"  "+r.name);
+            String body=lines.toString();
+            if(plan.digest || !body.equals(p.getString("summary",""))) {
+                n.notify(plan.day,3,base(c,CHANNEL,"Сегодня на Codeforces",body)
+                    .setStyle(new Notification.BigTextStyle().bigText(body)).setOnlyAlertOnce(true)
+                    .setTimeoutAfter(plan.today.get(plan.today.size()-1).start-now).build());
+                p.edit().putString("summary",body).apply();
+                sent.add(plan.day);
+            }
+        }
+        for(Round r:plan.live) {
+            boolean alert=Integer.valueOf(30).equals(plan.due.get(r));
+            if(r.key().equals(Island.current))continue;
+            if(!shown.contains(r.key()) || alert) {
+                if(r==plan.live.get(0) && Island.current==null && Island.start(c,r,!alert))continue;
+                n.notify(r.key(),2,note(c,r,true,!alert,false));
+            }
+        }
+        for(Map.Entry<Round,Integer> item:plan.due.entrySet()) {
+            Round r=item.getKey();
+            String key=r.key()+"/"+item.getValue();
+            if(item.getValue()!=30 || !live.contains(r.key()))
+                n.notify(key,1,note(c,r,false,false,false));
+            sent.add(key);
+        }
+        Set<String> upcoming=new HashSet<>();
+        for(Round r:rounds) if(r.start>now) upcoming.add(r.key());
+        sent.removeIf(s->{
+            if(s.startsWith("day:")) return s.compareTo("day:"+LocalDate.now(zone).minusDays(7))<0;
+            if(s.startsWith("hide:")) return !upcoming.contains(s.substring(5));
+            return !upcoming.contains(s.split("/",2)[0]);
+        });
+        p.edit().putStringSet("sent",sent).apply();
+    }
+}

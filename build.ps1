@@ -1,0 +1,42 @@
+﻿param($Tools="$env:ANDROID_HOME\build-tools\36.0.0",$Platform="$env:ANDROID_HOME\platforms\android-36",$Work="$env:LOCALAPPDATA\CarbonRounds\Build")
+$ErrorActionPreference="Stop"
+function Invoke-Checked {
+    param([string]$program,[string[]]$arguments)
+    & $program @arguments
+    if($LASTEXITCODE -ne 0){throw "$program failed ($LASTEXITCODE)"}
+}
+Set-Location $PSScriptRoot
+$manifest=[xml](Get-Content -LiteralPath "$PSScriptRoot\AndroidManifest.xml" -Encoding UTF8 -Raw)
+$versionName=$manifest.DocumentElement.GetAttribute('versionName','http://schemas.android.com/apk/res/android')
+if($versionName -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid versionName in AndroidManifest.xml'}
+$outputDir=Join-Path $PSScriptRoot 'out' 
+New-Item -Path $outputDir -ItemType Directory -Force|Out-Null
+$destination=Join-Path $outputDir "CarbonRounds-$versionName.apk" 
+$jar="$Platform\android.jar"
+$b=Join-Path $Work ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Force -Path "$b\classes","$b\dex","$b\gen"|Out-Null
+Invoke-Checked "$Tools\aapt2.exe" @('compile','--dir','res','-o',"$b\res.zip")
+Invoke-Checked "$Tools\aapt2.exe" @('link','-A','assets','-I',$jar,'--manifest','AndroidManifest.xml','--java',"$b\gen",'-o',"$b\raw.apk","$b\res.zip")
+$src=(Get-ChildItem src,"$b\gen" -Recurse -Filter *.java).FullName
+Invoke-Checked javac (@('-encoding','UTF-8','-source','8','-target','8','-Xlint:-options','-bootclasspath',"$jar;$Tools\core-lambda-stubs.jar",'-d',"$b\classes")+$src)
+$classes=(Get-ChildItem "$b\classes" -Recurse -Filter *.class).FullName
+Invoke-Checked java (@('-cp',"$Tools\lib\d8.jar",'com.android.tools.r8.D8','--release','--min-api','28','--lib',$jar,'--output',"$b\dex")+$classes)
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$apk=[IO.Compression.ZipFile]::Open("$b\raw.apk",'Update')
+try {[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($apk,"$b\dex\classes.dex","classes.dex")|Out-Null} finally {$apk.Dispose()}
+Invoke-Checked "$Tools\zipalign.exe" @('-f','4',"$b\raw.apk","$b\aligned.apk")
+$key="$Work\rounds.p12"
+if(!(Test-Path $key)){
+    $rng=[Security.Cryptography.RandomNumberGenerator]::Create()
+    $bytes=New-Object byte[] 32
+    $rng.GetBytes($bytes)
+    [Convert]::ToBase64String($bytes)|Set-Content "$Work\password" -Encoding ascii
+    Invoke-Checked keytool @('-genkeypair','-alias','carbon','-keystore',$key,'-storetype','PKCS12','-storepass:file',"$Work\password",'-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=Carbon Rounds')
+}
+ $release="$b\signed.apk"
+Invoke-Checked java @('-jar',"$Tools\lib\apksigner.jar",'sign','--ks',$key,'--ks-pass',"file:$Work\password",'--v4-signing-enabled','false','--out',$release,"$b\aligned.apk")
+Invoke-Checked java @('-jar',"$Tools\lib\apksigner.jar",'verify','--verbose','--print-certs',$release)
+Invoke-Checked "$Tools\zipalign.exe" @('-c','4',$release)
+Invoke-Checked "$Tools\aapt.exe" @('dump','badging',$release)
+
+Copy-Item -LiteralPath $release -Destination $destination -Force

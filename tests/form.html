@@ -1,0 +1,103 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'">
+<base href="https://codeforces.com/">
+<div id="header"><button class="header-bell"><i class="header-bell__img"></i></button><div class="lang-chooser"><a href="/profile/tester">tester</a></div></div>
+<table>
+<tr data-contestid="42"><td>Alpha</td><td><a href="/contestRegistration/42">Register »</a> <a title="Registered">x22</a></td></tr>
+<tr data-contestid="43"><td>Beta</td><td><span>Registration completed</span><br>x220<br>Unrated allowed</td></tr>
+<tr data-contestid="44"><td>Gamma</td><td>Зарегистрирован(а) x900</td></tr>
+<tr data-contestid="45"><td>Future</td><td>Before registration</td></tr>
+<tr data-contestid="46"><td>Test</td><td>Registered x300</td></tr>
+<tr data-contestid="47"><td>Test</td><td>Registration completed x420</td></tr>
+<tr data-contestid="48"><td>Test</td><td>Registration completed x999</td></tr>
+<tr data-contestid="49"><td>Test</td><td>Some unknown state</td></tr>
+</table>
+<div id="body" style="min-width:1000px"><div id="page"><div id="sidebar" style="float:right;position:absolute;top:0;width:300px;height:1100px">Sidebar</div><div id="content" style="margin-right:310px"><div id="pageContent">
+<form method="post" action="/contestRegistration/42">
+<table class="table-form"><tbody><tr style="height:25px"><td style="position:absolute;width:700px"><div style="width:700px;height:30px"><textarea readonly>Sample terms. The registration confirms that you agree with these rules. This is a local form, no network requests are permitted.</textarea></div></td></tr><tr><td>
+<label><input type="radio" name="type" checked>as individual participant</label>
+<label><input type="radio" name="type">as a team</label>
+</td></tr></tbody></table><input type="submit" value="Register">
+</form></div></div></div></div>
+<output>NOT RUN</output>
+<script>
+function report(text){
+  document.querySelectorAll('style,script').forEach(el=>el.remove());
+  document.querySelector('output').textContent=text;
+}
+window.addEventListener('error',e=>report('ERROR '+e.message));
+const locationMock = new URL("https://codeforces.com/contests");
+const inspect = (function(location){return ACCOUNT_SCRIPT})(locationMock);
+const form=document.querySelector('form');
+let count=0, checks=0;
+form.addEventListener('submit',e=>{e.preventDefault();count++});
+function check(value) {
+  checks++;
+  if (!value) {
+    document.querySelector('output').textContent='FAIL '+checks;
+    throw Error('case '+checks);
+  }
+}
+const forPage=(location,document)=>THEME_SCRIPT;
+const skin=forPage(locationMock,document);
+const css=CSS_LITERAL;
+skin(css,'dark');
+check(getComputedStyle(document.body).backgroundColor==='rgb(16, 17, 19)');
+check(document.querySelector('tr[data-contestid="43"] td:last-child').classList.contains('cr-joined'));
+skin(css,'light');
+check(getComputedStyle(document.body).backgroundColor==='rgb(238, 239, 237)');
+check(document.querySelectorAll('#carbon-rounds-css').length===1);
+check(document.querySelectorAll('.header-bell .fx-bell-icon').length===1);
+check(document.querySelector('.fx-bell-icon path').getAttribute('d').startsWith('M4.6 14.5'));
+check(getComputedStyle(document.querySelector('.header-bell__img')).opacity==='0');
+let data=inspect({});
+check(data.handle==='tester');
+check(data.open.join()==='42');
+check(data.joined.join()==='43,44,46,47,48');
+check(!data.seen.includes('49'));
+locationMock.pathname='/contestRegistration/42';
+skin(css,'dark');
+check(getComputedStyle(document.querySelector('#sidebar')).display==='none');
+for(const width of [320,360,392,412]){
+document.documentElement.style.setProperty('width',width+'px','important');
+check(document.querySelector('textarea').getBoundingClientRect().bottom<=form.querySelector('label').getBoundingClientRect().top);
+check(form.querySelector('input[type=submit]').getBoundingClientRect().top>=form.querySelector('label').getBoundingClientRect().bottom);
+check(form.scrollWidth<=form.clientWidth+1);
+check(document.querySelector('#pageContent').getBoundingClientRect().right<=width);
+}
+document.documentElement.style.removeProperty("width");
+for(const width of [320,360,392,412,480,768,1024]){
+ const frame=document.createElement('iframe');
+ frame.width=width;frame.height=820;document.body.append(frame);
+ const d=frame.contentDocument,url=new URL('https://codeforces.com/contests');
+ const apply=forPage(url,d);
+ d.body.innerHTML='<div id="body" style="min-width:1000px"><div id="header"><div class="lang-chooser"><a href="/profile/user">very_long_handle_123456789123456789</a></div></div><div class="menu-box"><ul><li>Contests</li></ul></div><div id="page"><div id="sidebar" style="width:300px;position:absolute;top:0">Sidebar</div><div id="pageContent" style="margin-right:310px"><div class="datatable"><table style="width:950px"><tr data-contestid="42"><td>Educational Codeforces Round 192 (Rated for Div. 2)</td><td>Writer</td><td>Feb/24/2027 17:35</td><td>02:30</td><td>Before start</td><td><a href="/contestRegistration/42">Register »</a></td></tr></table></div></div></div></div>';
+ for(const mode of ['dark','light']){
+   apply(css,mode);
+   check(d.querySelector('#body').scrollWidth<=width+1);
+   check(d.querySelector('#page').classList.contains('fx-workspace'));
+   check(d.querySelector('#header').hasAttribute('data-fx-header'));
+   if(width<=600)check(d.querySelector('td:last-child a').getBoundingClientRect().right<=width);
+ }
+ url.pathname='/contestRegistration/42';
+ d.querySelector('#pageContent').innerHTML=form.outerHTML;
+ for(const mode of ['light','dark']){
+   apply(css,mode);
+   check(!d.querySelector('#sidebar').getClientRects().length);
+   check(d.querySelector('textarea').getBoundingClientRect().bottom<=d.querySelector('label').getBoundingClientRect().top);
+   const btn=d.querySelector('[type=submit]').getBoundingClientRect();
+   check(btn.width>0 && btn.right<=width && btn.top>=d.querySelector('label:last-child').getBoundingClientRect().bottom);
+   check(d.body.scrollWidth<=width+1);
+ }
+ frame.remove();
+}
+const team=form.querySelectorAll('input')[1];
+team.checked=true;
+check(inspect()===null && team.checked && count===0);
+locationMock.pathname='/contests';
+document.querySelector('.lang-chooser').innerHTML='<a href="/enter">Enter</a>';
+check(inspect().login && count===0);
+locationMock.host='invalid.example';
+check(inspect()===null);
+report('PASS '+checks);
+</script>

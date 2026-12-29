@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="302" viewBox="0 0 1280 302">
+<title>Carbon Rounds — расписание Codeforces для Android</title>
+<rect width="1280" height="302" rx="26" fill="#101113"/>
+<g transform="translate(67 88)"><rect y="35" width="18" height="38" rx="3" fill="#f3bd46"/><rect x="26" y="12" width="18" height="61" rx="3" fill="#569ad4"/><rect x="52" y="25" width="18" height="48" rx="3" fill="#e66f67"/></g>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="164" y="160" fill="#f3f4f6" font-size="78" font-weight="700" letter-spacing="-2">Carbon Rounds</text>
+<text x="69" y="226" fill="#b6bbc3" font-size="32">Расписание Codeforces для Android</text></g>
+<circle cx="1035" cy="151" r="115" fill="#191b1e" stroke="#313439" stroke-width="3"/>
+<circle cx="1035" cy="151" r="115" fill="none" stroke="#f5e44c" stroke-width="6" stroke-dasharray="542 723" stroke-linecap="round" transform="rotate(-90 1035 151)"/>
+<text x="1035" y="170" fill="#f5e44c" text-anchor="middle" font-family="Consolas,monospace" font-size="57" font-weight="bold">30:00</text></svg>

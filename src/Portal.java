@@ -1,0 +1,149 @@
+package app.carbon.rounds;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.view.*;
+import android.webkit.*;
+import android.widget.*;
+import static app.carbon.rounds.Account.*;
+
+public class Portal extends Activity {
+    WebView page;
+    TextView title;
+    int accent;
+    SharedPreferences p;
+    boolean login, pending, dark;
+    int navigation;
+    int target;
+    String formUrl(){return SITE+"/contestRegistration/"+target;}
+    void external(){
+        String path=target>0?"contestRegistration/"+target:login?"enter":"contests";
+        try {startActivity(Wake.link(path));}
+        catch(ActivityNotFoundException e){Toast.makeText(this,"Браузер недоступен",Toast.LENGTH_SHORT).show();}
+    }
+    void listResult(org.json.JSONObject data){
+        if(record(p,data,true)){
+            title.setText(handle(p));
+            if(login || (target>0 && ids(data,"joined").contains(""+target))){
+                finish();
+            }else if(target>0 && pending){
+                pending=false;
+                page.loadUrl(formUrl());
+            }
+        }else if(data!=null && data.optBoolean("login")){
+            reset(p);title.setText("codeforces.com");
+            if(target>0 && !pending){pending=true;page.loadUrl(ENTER);}
+        }
+    }
+    static final String ENTER=SITE+"/enter?back=%2Fcontests%3Flocale%3Den%26mobile%3Dfalse";
+    static Intent intent(Context c,int id) {
+        return new Intent(c,Portal.class).putExtra("id",id);
+    }
+    int dp(int size){return Math.round(size*getResources().getDisplayMetrics().density);}
+    void icon(LinearLayout bar,int resource,String label,Runnable action){
+        ImageButton b=new ImageButton(this);
+        b.setImageResource(resource);b.setColorFilter(accent);b.setContentDescription(label);
+        b.setBackgroundResource(android.R.drawable.list_selector_background);
+        b.setOnClickListener(v->action.run());bar.addView(b,dp(52),dp(52));
+    }
+    public void onCreate(Bundle state) {
+        super.onCreate(state);
+        visible=true;
+        if(worker!=null)worker.finish(null);
+        p=Wake.prefs(this);
+        int id=getIntent().getIntExtra("id",0);
+        login=id==-1;target=id;pending=false;
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setOnApplyWindowInsetsListener((v,i)->{
+            v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),
+                i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;
+        });
+        dark=Wake.dark(this);
+        int bg=dark?0xff101113:0xffeeefed;
+        accent=dark?0xffe0d45d:0xff74561d;
+        root.setBackgroundColor(bg);
+        getWindow().getDecorView().setSystemUiVisibility(dark?0:0x2010);
+        getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
+        LinearLayout bar=new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(6),dp(2),dp(6),dp(2));
+        root.addView(bar,-1,-2);
+        icon(bar,R.drawable.back,"Назад",this::finish);
+        title=new TextView(this);title.setText("codeforces.com");title.setGravity(Gravity.CENTER);
+        title.setTextSize(17);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        title.setTextColor(dark?0xffd8dade:0xff232729);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        icon(bar,R.drawable.external,"Открыть в браузере",this::external);
+        setContentView(root);
+        try {
+            page=web(this,new WebViewClient(){
+                public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req) {
+                    return req.isForMainFrame()&&!trusted(req.getUrl().toString());
+                }
+                public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){
+                    navigation++;
+                    w.setAlpha(0f);
+                    if(!trusted(url))w.stopLoading();
+                }
+                public void onReceivedError(WebView w,WebResourceRequest req,WebResourceError error){
+                    if(!req.isForMainFrame()||isFinishing()||isDestroyed())return;
+                    navigation++;
+                    Toast.makeText(Portal.this,"Не удалось загрузить Codeforces. Проверьте соединение.",Toast.LENGTH_LONG).show();
+                    finish();
+                }
+                public void onPageCommitVisible(WebView w,String url){
+                    CarbonStyle.apply(w,url,dark);
+                }
+                public void onPageFinished(WebView w,String url){
+                    if(!trusted(url)||!url.equals(w.getUrl())||isFinishing())return;
+                    int token=navigation;
+                    CarbonStyle.apply(w,url,dark,()->{
+                        if(isDestroyed()||isFinishing()||token!=navigation)return;
+                        w.postVisualStateCallback(token,new WebView.VisualStateCallback(){
+                            public void onComplete(long id){
+                                if(!isDestroyed()&&id==navigation&&url.equals(w.getUrl()))w.setAlpha(1f);
+                            }
+                        });
+                    });
+                    CookieManager.getInstance().flush();
+                    String path=Uri.parse(url).getPath();
+                    if(target>0 && ("/enter".equals(path)||"/enter/".equals(path)))pending=true;
+                    if(target>0 && formUrl().equals(SITE+path))pending=false;
+                    if("/contests".equals(path)||"/contests/".equals(path)){
+                        inspect(w,data->{
+                            if(!isFinishing()&&!isDestroyed()&&token==navigation&&url.equals(w.getUrl()))listResult(data);
+                        });
+                    }else if((login||pending) && ("/".equals(path)||path.startsWith("/profile/")))w.loadUrl(LIST);
+                }
+            });
+            page.setAlpha(0f);
+            page.setBackgroundColor(bg);
+            root.addView(page,new LinearLayout.LayoutParams(-1,0,1));
+            String url=login?ENTER:id>0?formUrl():LIST;
+            page.loadUrl(url);
+        }catch(RuntimeException unavailable){
+            external();finish();
+        }
+    }
+    protected void onDestroy(){
+        if(page!=null){
+            page.stopLoading();
+            if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);
+            page.destroy();
+        }
+        visible=false;
+        super.onDestroy();
+    }
+    protected void onResume(){super.onResume();visible=true;}
+    protected void onPause(){
+        if(page!=null)CookieManager.getInstance().flush();
+        super.onPause();
+    }
+    public void finish(){
+        visible=false;
+        Wake.prefs(this).edit().putBoolean("recheck",true).putBoolean("fromCard",target>0).apply();
+        super.finish();
+    }
+}
