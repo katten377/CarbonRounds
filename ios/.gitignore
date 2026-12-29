@@ -1,0 +1,6 @@
+CarbonRounds.xcodeproj/
+.build/
+*.xcresult/
+*.xcuserstate
+xcuserdata/
+.DS_Store
