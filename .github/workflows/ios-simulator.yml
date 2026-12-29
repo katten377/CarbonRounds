@@ -15,7 +15,8 @@ concurrency:
 jobs:
   simulator:
     if: github.event.repository.private == false
-    runs-on: macos-26
+    # Standard public runner; avoid the observed arm64 capacity constraint.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     defaults:
       run:
