@@ -38,7 +38,7 @@ final class Registration {
     static void update(SharedPreferences p,List<Plan.Round> rounds) throws IOException {
         HttpURLConnection conn=(HttpURLConnection)new URL("https://codeforces.com/contests?locale=en&mobile=false").openConnection();
         conn.setConnectTimeout(5000);conn.setReadTimeout(7000);
-        conn.setRequestProperty("User-Agent","CarbonRounds/1.6 Android");
+        conn.setRequestProperty("User-Agent","CarbonRounds/1.0.0 Android");
         try(Reader rd=new InputStreamReader(conn.getInputStream(),"UTF-8")) {
             StringBuilder body=new StringBuilder();
             char[] buf=new char[8192];

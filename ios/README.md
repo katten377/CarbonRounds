@@ -1,8 +1,8 @@
-# CarbonRounds for iPhone — 1.0.0 candidate
+# CarbonRounds for iPhone — 1.0.0
 
 A SwiftUI application for iOS 17 and later. It is developed alongside the
 Android edition, using the exact semantic Carbon palette and the same original
-three amber bars on graphite. The initial candidate contains two screens:
+three amber bars on graphite. Version 1.0.0 contains two screens:
 upcoming rounds and settings, with a fixed-width countdown, date grouping,
 skip/restore, dark/light/system themes, five accents, notification intervals,
 and an optional daily summary (default 10:00 local time).
@@ -57,11 +57,36 @@ the simulator without signing. It uploads logs, result bundle, test
 screenshots, and simulator-only app archive when built. These are QA
 artifacts, **not an IPA and not installable on a physical iPhone**.
 
-The workflow is not evidence until the run actually succeeds. Before release,
-inspect the result summary and screenshots and verify the actual iPhone
-notification matrix: authorization/denial, scheduled delivery with app
-closed, permission revocation, offline cache, schedule changes and timezone
-changes. Simulator success does not prove those physical-device behaviors.
+### Verified 1.0.0 builds
+
+- [iPhone 16 Simulator, iOS 18.5 / Xcode 16.4](https://github.com/katten377/CarbonRounds/actions/runs/52517926599):
+  25 core tests + 4 UI tests, all 29 passed, no skips. Ten screenshot
+  attachments were produced by actual simulator UI tests. Release archive
+  is for x86_64 iPhone Simulator, not a physical iPhone.
+- [iPhoneOS arm64 device build](https://github.com/katten377/CarbonRounds/actions/runs/52520675042):
+  Xcode 16.4, iPhoneOS SDK 18.5, arm64 Mach-O platform IOS, minimum iOS 17.
+  The output `CarbonRounds-1.0.0-unsigned-iphoneos-arm64.app.zip` has no code
+  signature or embedded provisioning profile. **It is not an IPA and cannot be
+  installed on a physical iPhone until legitimately signed and provisioned.**
+  This is build-only verification, not physical-device runtime or notification QA.
+
+The exact source verification records are [simulator](../docs/verification-ios-1.0.0.json)
+and [device build](../docs/verification-iphoneos-unsigned-1.0.0.json).
+Simulator and device build-only success do not prove physical-device
+notification delivery, Focus behavior, permission revocation, offline
+operation, or schedule changes. The physical-device matrix remains untested.
+
+The unsigned device package can be reproduced without Apple credentials on
+macOS with the same generated project:
+
+```sh
+xcodebuild -project CarbonRounds.xcodeproj -scheme CarbonRounds \
+  -configuration Release -destination 'generic/platform=iOS' \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+```
+
+This compiles the iPhoneOS target without signing; actual installation
+requires Apple's legitimate signing and provisioning workflow.
 
 A physical iPhone install requires a legitimate development-signed build via
 Xcode or approved distribution through Apple; no signing credentials or

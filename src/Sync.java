@@ -77,7 +77,7 @@ public class Sync extends JobService {
                 conn=(HttpURLConnection)new URL(URL).openConnection();
                 conn.setConnectTimeout(12000);
                 conn.setReadTimeout(18000);
-                conn.setRequestProperty("User-Agent","CarbonRounds/1.6 Android");
+                conn.setRequestProperty("User-Agent","CarbonRounds/1.0.0 Android");
                 JSONArray rows=read(conn.getInputStream());
                 synchronized(Wake.class) {
                     p.edit().putString("list",rows.toString()).putLong("updated",System.currentTimeMillis())

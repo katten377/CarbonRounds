@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="302" viewBox="0 0 1280 302">
-<title>Carbon Rounds — расписание Codeforces для Android</title>
+<title>Carbon Rounds — расписание Codeforces для Android и iPhone</title>
 <rect width="1280" height="302" rx="26" fill="#101113"/>
 <g transform="translate(67 74) scale(2.5)"><path fill="#191B1E" d="M8,0.2H24Q31.8,0.2 31.8,8V24Q31.8,31.8 24,31.8H8Q0.2,31.8 0.2,24V8Q0.2,0.2 8,0.2Z"/><path fill="#F5E44C" d="M6.4,12.4H9.8Q11,12.4 11,13.6V24Q11,25.2 9.8,25.2H6.4Q5.2,25.2 5.2,24V13.6Q5.2,12.4 6.4,12.4ZM14.3,6.8H17.7Q18.9,6.8 18.9,8V24Q18.9,25.2 17.7,25.2H14.3Q13.1,25.2 13.1,24V8Q13.1,6.8 14.3,6.8ZM22.2,10.2H25.6Q26.8,10.2 26.8,11.4V24Q26.8,25.2 25.6,25.2H22.2Q21,25.2 21,24V11.4Q21,10.2 22.2,10.2Z"/></g>
 <g font-family="Segoe UI,Arial,sans-serif"><text x="164" y="160" fill="#d8dade" font-size="78" font-weight="700" letter-spacing="-2">Carbon Rounds</text>
-<text x="69" y="226" fill="#b6bbc3" font-size="32">Расписание Codeforces для Android</text></g>
+<text x="69" y="226" fill="#b6bbc3" font-size="32">Расписание Codeforces · Android и iPhone</text></g>
 <circle cx="1035" cy="151" r="115" fill="#191b1e" stroke="#303338" stroke-width="3"/>
 <circle cx="1035" cy="151" r="115" fill="none" stroke="#f5e44c" stroke-width="6" stroke-dasharray="542 723" stroke-linecap="round" transform="rotate(-90 1035 151)"/>
 <text x="1035" y="170" fill="#f5e44c" text-anchor="middle" font-family="Consolas,monospace" font-size="57" font-weight="bold">30:00</text></svg>

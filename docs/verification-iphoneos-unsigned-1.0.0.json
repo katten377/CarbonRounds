@@ -1,0 +1,28 @@
+{
+  "workflowRun": "https://github.com/katten377/CarbonRounds/actions/runs/52520675042",
+  "workflowCommit": "aec94a1d317a6f29af8b489ea74d33bc2a7c36a6",
+  "verifiedSourceCommit": "51284890452d503dd831e3fc4f2c3e03da97f25f",
+  "platform": "iphoneos (Mach-O IOS platform 2)",
+  "architecture": "arm64",
+  "sdk": "18.5",
+  "minimumOS": "17.0",
+  "bundleID": "app.carbon.rounds.ios",
+  "version": "1.0.0",
+  "build": "1",
+  "deviceFamily": [
+    1
+  ],
+  "zipBytes": 388006,
+  "uncompressedBytes": 1603458,
+  "zipSha256": "968a2ce6a607aa7950cea2700e7f53e00fea38eda7f0633969e39b1bfd23f9df",
+  "privacyManifestPresent": true,
+  "debugFixtureFlagInRelease": false,
+  "embeddedProvisioning": false,
+  "codeSignatureLoadCommand": false,
+  "codeSignatureBundle": false,
+  "signed": false,
+  "installableOnPhysicalIPhone": false,
+  "physicalDeviceRuntimeVerified": false,
+  "appStoreOrTestFlightPublished": false,
+  "note": "UNSIGNED BUILD-ONLY APP BUNDLE. NOT INSTALLABLE UNTIL SIGNED AND PROVISIONED WITH AN AUTHORIZED APPLE WORKFLOW. NOT AN IPA."
+}

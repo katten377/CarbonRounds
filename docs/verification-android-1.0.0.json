@@ -1,0 +1,27 @@
+{
+  "baseCommit": "883352e5a5b8a9032bd7367e9e24747cc5fce2e4",
+  "candidateCommit": "a755ad9e8b605c04b944047f37d12dadc9aff406",
+  "androidVersionName": "1.0.0",
+  "androidVersionCode": 22,
+  "packageName": "app.carbon.rounds",
+  "apkSha256": "6B2850FDED8F80B6F488EB9761AF8A7CA8D40B4448C6E74F178B16AEC23FB9DC",
+  "apkBytes": 79186,
+  "signerSha256": "cc25a4c0b28e54c3dce06fb74baba7e1cd48795b87fcff2aee393c20b5739560",
+  "signerCount": 1,
+  "v3SignatureVerified": true,
+  "zipalignVerified": true,
+  "aaptVerified": true,
+  "privacySpecificModelMentions": 0,
+  "localTests": {
+    "robolectricPassed": 65,
+    "robolectricFailed": 0,
+    "robolectricOffline": true,
+    "jsPassed": 17,
+    "webFormPassed": 150,
+    "planTest": "PASS",
+    "paletteCasesPassed": 10,
+    "qaLogSha256": "D622AB16F8F7542823CA89839FE5E1118D32BBD44018061B45F245C50BCB934E"
+  },
+  "sameSignerCertificateAsPriorAndroidBuild": true,
+  "verificationScope": "Pre-release build, signature and automated tests; physical-device installation is verified separately."
+}

@@ -1,0 +1,28 @@
+{
+  "candidateCommit": "51284890452d503dd831e3fc4f2c3e03da97f25f",
+  "runURL": "https://github.com/katten377/CarbonRounds/actions/runs/52517926599",
+  "artifactID": 18142699342,
+  "runner": "macos-15-intel (standard public GitHub-hosted)",
+  "xcode": "16.4 (16F6)",
+  "simulator": "iPhone 16 / iOS 18.5 / x86_64",
+  "coreTestsPassed": 25,
+  "uiTestsPassed": 4,
+  "failedTests": 0,
+  "skippedTests": 0,
+  "screenshots": 10,
+  "appBundleID": "app.carbon.rounds.ios",
+  "version": "1.0.0",
+  "build": "1",
+  "minimumOS": "17.0",
+  "deviceFamily": [
+    1
+  ],
+  "zipBytes": 786874,
+  "zipSha256": "ba2d04472cdb32074fec471e6eb79a73b4257075f268b60b193ba453bc9b859c",
+  "uncompressedBytes": 3123605,
+  "simulatorOnly": true,
+  "privacyManifestPresent": true,
+  "debugFixtureFlagInRelease": false,
+  "physicalIPhoneValidated": false,
+  "appStoreOrTestFlightPublished": false
+}

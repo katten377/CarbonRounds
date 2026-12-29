@@ -1,18 +1,18 @@
-# Проверка Carbon Rounds 1.6.6
+# Проверки Carbon Rounds 1.0.0
 
-## Физическое устройство
+## Android
 
-Подписанное обновление установлено поверх предыдущей версии 1.6.5 без удаления данных. Проверены версия 1.6.6 (21), холодный запуск, реальное расписание, тёмная тема и обратный отсчёт. Поведение системных уведомлений зависит от настроек Android и HyperOS. Внешний вид системного HyperIsland, доставка уведомлений при выключенном экране и фоновые ограничения требуют проверки на каждом устройстве.
+Сборка 1.0.0 для Android 9+ имеет versionCode 22 и packageName `app.carbon.rounds`. Код приложения и интерфейс проверенной Android-базы сохранены; для единой версии изменены versionName/versionCode и строки User-Agent. Подпись совместима с предыдущей Android-сборкой.
 
-## Автоматические проверки
-
-- JavaScript: 17 проверок сессии, форм и выбора аккаунта.
+- JavaScript: 17 проверок сессии, языка и выбора акцента.
 - Вёрстка встроенного браузера: 150 проверок (пять акцентов, светлая/тёмная темы, адаптивность).
-- PlanTest и PaletteTest: планировщик, 10 комбинаций палитры, контраст, безопасный акцент по умолчанию.
-- Robolectric на API 32/36: 61 тест в репозитории и ещё 4 независимые проверки ресурсов и тем (65 из 65). Проверены 100 вариантов макета, шрифт до 150%, adaptive icon и монохромная маска, ширина таймера, обновление расписания и текста активных уведомлений при смене часового пояса и названия тура.
-- Ресурсы, Java, D8, zipalign и APK Signature Scheme v3: сборка и проверка успешны.
+- PlanTest и PaletteTest: планировщик, 10 комбинаций палитры, контраст, проверка акцента по умолчанию.
+- Robolectric на API 32/36: **65 из 65**, без падений. Проверены сценарии расписания, таймер, темы, уведомления, адаптивная иконка и доступность.
+- Java, D8, zipalign, aapt и APK Signature Scheme v3: сборка и проверка успешны.
 
-## Локальный запуск проверок
+Точный [Android verification record](docs/verification-android-1.0.0.json) содержит хеши и результаты проверок. Этот раздел описывает автоматические проверки и подписанный артефакт; проверка установки финального APK на физическое Android-устройство выполняется отдельно. Отображение системных уведомлений, HyperIsland, доставка при выключенном экране и фоновые ограничения зависят от Android/HyperOS и настроек устройства.
+
+### Повторение части проверок
 
 В корне проекта при наличии JDK и Node.js:
 
@@ -25,22 +25,45 @@ java -ea -cp out app.carbon.rounds.PaletteTest
 ./tests/form.ps1
 ```
 
-Для AppTest, RenderTest, SyncScheduleTest и NotificationContentTest нужны JUnit 4.13.2 и Robolectric 4.16.1 с API 32 и 36. В тестовый classpath необходимо включить классы приложения и файл com/android/tools/test_config.properties с путями android_merged_manifest и android_resource_apk, а также android_custom_package=app.carbon.rounds. Ресурсы должны быть скомпилированы AAPT2. Тесты используют синтетические данные и локальные страницы, не внешний аккаунт.
+Для AppTest, RenderTest, SyncScheduleTest и NotificationContentTest нужны JUnit 4.13.2 и Robolectric 4.16.1 с API 32 и 36. В тестовый classpath необходимо добавить ресурсы приложения и файл `com/android/tools/test_config.properties` с полями `android_merged_manifest`, `android_resource_apk`, `android_custom_package=app.carbon.rounds`. Ресурсы предварительно компилируются AAPT2. Тесты используют синтетические данные и локальное хранилище, без внешней сети.
 
-## Проверка подписи APK
+### Подписанный APK
 
 ```powershell
-apksigner verify --verbose --print-certs CarbonRounds-1.6.6.apk
+apksigner verify --verbose --print-certs CarbonRounds-1.0.0.apk
 ```
 
-SHA-256 сертификата совместим с 1.6.5:
+SHA-256 сертификата подписи (совпадает с предыдущей проверенной Android-сборкой):
 
 ```
 cc25a4c0b28e54c3dce06fb74baba7e1cd48795b87fcff2aee393c20b5739560
 ```
 
-SHA-256 опубликованного APK:
+SHA-256 APK 1.0.0:
 
 ```
-E9CF995B07CEAF43BA95386F5591864FC06FE18A57B3738D2CB6B51198CC6A53
+6b2850fded8f80b6f488eb9761af8a7ca8d40b4448c6e74f178b16aec23fb9dc
 ```
+
+## iPhone (iOS 17+)
+
+- Реальная Release-сборка, iPhone 16 Simulator, iOS 18.5, Xcode 16.4: **29 из 29** тестов (25 core, 4 UI); ни одного падения или пропуска. Проверены расписание, API mock transport, локальные данные, планировщик уведомлений, пропуск/возврат, тема, валидация интервалов и доступность при крупном шрифте. Получено десять реальных скриншотов симулятора.
+- Отдельная реальная Release-сборка device SDK: iPhoneOS 18.5, Mach-O arm64, platform IOS, min iOS 17.0, device family iPhone-only, версия 1.0.0, build 1. Проверены бинарный формат, privacy manifest и отсутствие Debug-фикстуры в Release. Верифицировано отсутствие кода подписи и provisioning profile.
+- [Simulator CI](https://github.com/katten377/CarbonRounds/actions/runs/52517926599) · [Device build CI](https://github.com/katten377/CarbonRounds/actions/runs/52520675042).
+- [Simulator verification record](docs/verification-ios-1.0.0.json) · [Device verification record](docs/verification-iphoneos-unsigned-1.0.0.json).
+
+**Unsigned iPhoneOS arm64 .app.zip — не IPA и не готовый установщик.** Для установки на физический iPhone необходима легитимная подпись и provisioning; ни установка, ни доставка уведомлений на физическом iPhone, ни публикация App Store/TestFlight не проверялись. Simulator archive также не предназначен для физического устройства.
+
+SHA-256 simulator ZIP:
+
+```
+ba2d04472cdb32074fec471e6eb79a73b4257075f268b60b193ba453bc9b859c
+```
+
+SHA-256 unsigned iPhoneOS arm64 app ZIP:
+
+```
+968a2ce6a607aa7950cea2700e7f53e00fea38eda7f0633969e39b1bfd23f9df
+```
+
+Инструкции [по сборке iPhone](ios/README.md).
