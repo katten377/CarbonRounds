@@ -17,7 +17,7 @@
             </intent-filter>
         </activity>
         <service android:name=".Island" android:exported="false" android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Visible contest countdown for compatible device status display, limited to 30 minutes"/>
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Visible contest countdown for HyperOS status display, limited to 30 minutes"/>
         </service>
         <service android:name=".Sync" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
         <receiver android:name=".Wake" android:exported="false">
