@@ -20,7 +20,9 @@ final class CarbonStyle {
         try {
             if(script==null) {
                 String css=asset(v,"flux.css")+"\n"+asset(v,"mobile.css");
-                script=asset(v,"theme.js")+"("+JSONObject.quote(css)+",";
+                // Local bundled module is idempotent on commit-visible + finished.
+                // Keep the existing trusted page check and callback contract.
+                script=asset(v,"icons.js")+";\n"+asset(v,"theme.js")+"("+JSONObject.quote(css)+",";
             }
             String accent=Wake.palette(v.getContext()).key;
             v.evaluateJavascript(script+(dark?"'dark'":"'light'")+","+JSONObject.quote(accent)+")",ready==null?null:ignored->ready.run());

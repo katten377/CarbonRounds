@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><output></output><script>
+const css=CSS_LITERAL,marker='/* Preserve native global control geometry, hover/visibility and state. */';
+const at=css.indexOf(marker),end=css.indexOf('/* End CarbonRounds global controls port. */'),base=at<0?css:css.slice(0,at)+css.slice(end+'/* End CarbonRounds global controls port. */'.length),patch=at<0?'':css.slice(at,end);
+const native=`<style>
+body{margin:0}#body{width:75%;margin:auto;height:1500px} .button-up{display:none;opacity:.7;width:50px;height:100%;position:fixed;left:0;top:0;cursor:pointer;text-align:center;line-height:35px;color:#d3dbe4;font-weight:bold;font-size:30px}
+.side-bell{display:none;visibility:hidden;opacity:.7;width:40px;position:fixed;right:0;top:0;cursor:pointer;text-align:center;line-height:35px;color:#d3dbe4;font-weight:bold;font-size:15px}
+i{font-style:normal}.icon-circle-arrow-up::before{content:'▲'}.icon-stack{position:relative;display:inline-block;width:2em;height:2em;line-height:2em;vertical-align:-35%}.icon-stack i {display:block;text-align:center;position:absolute;width:100%;height:100%;font-size:1em;line-height:inherit}.icon-stack .icon-stack-base{font-size:2em}.icon-circle::before{content:'●'}.icon-bell-alt::before{content:'♟'}.icon-light{color:#fff}
+</style><div id="body"><main>Public page<div class="ttypography"><div class="side-bell" id="author-bell" style="display:block;visibility:visible;position:static"><span class="icon-stack"><i class="icon-circle icon-stack-base"></i><i class="icon-bell-alt icon-light"></i></span></div><div class="button-up" id="author-up" style="display:block;position:static;height:30px"><i class="icon-circle-arrow-up"></i></div></div><div id="pageContent" class="content-with-sidebar"><div class="roundbox borderTopRound borderBottomRound"><div style="font-size:2em;color:#3B5998;float:right;">1.</div><div class="topic"><div class="ttypography"><div style="font-size:2em;color:#3B5998;float:right;">Authored</div></div></div></div><div class="roundbox"><div style="font-size:2em;color:#3B5998;float:right;">Unrelated</div></div></div></main><div class="side-bell" tabindex="0"><span class="icon-stack" style="width:100%"><i class="icon-circle icon-stack-base"></i><i class="icon-bell-alt icon-light"></i></span><br><span class="side-bell__count" style="position:relative;top:-10px">2</span></div></div><div class="button-up" tabindex="0"><i class="icon-circle-arrow-up"></i></div>`;
+const wait=()=>new Promise(r=>setTimeout(r,0));
+(async()=>{let n=0;const out=document.querySelector('output');const ok=(b,m)=>{if(!b)throw Error(m);n++;};try{
+ for(const width of [320,392,768,1120,1600]){
+  const frame=document.createElement('iframe');frame.style.cssText=`width:${width}px;height:650px;border:0`;document.body.append(frame);const d=frame.contentDocument,w=frame.contentWindow;d.open();d.write('<!doctype html><html><head></head><body>'+native+'</body></html>');d.close();
+  const st=d.createElement('style');st.textContent=base;d.head.append(st);const p=d.createElement('style');p.textContent=patch;d.head.append(p);const root=d.documentElement;root.dataset.fluxLayout='stock';root.dataset.fxPrefsReady='on';d.querySelector('#body').dataset.fxShell='on';
+  const up=d.querySelector('body > div.button-up'),ui=up.firstElementChild,bell=d.querySelector('#body > div.side-bell'),stack=bell.firstElementChild,circle=stack.firstElementChild,bi=stack.lastElementChild,count=bell.querySelector('.side-bell__count');
+  const ordinal=d.querySelector('#pageContent > .roundbox:has(> .topic) > div:first-child'),authored=d.querySelector('#pageContent .topic .ttypography > div'),unrelated=d.querySelector('#pageContent > .roundbox:last-child > div');const originalOrdinalStyle=ordinal.getAttribute('style');
+  const box=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};const eq=(a,b)=>a.every((x,j)=>Math.abs(x-b[j])<.1);const style=(e,pseudo)=>w.getComputedStyle(e,pseudo);const hit=e=>{const r=e.getBoundingClientRect();return d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)};const list=[up,ui,bell,stack,circle,bi,count];
+  root.dataset.fluxTheme='dark';root.dataset.fluxAccent='amber';ok(up.getBoundingClientRect().width===0&&bell.getBoundingClientRect().width===0,`${width} initial native hidden`);
+  up.style.display='block';bell.style.display='block';bell.style.visibility='visible';let clicks=0;up.addEventListener('click',()=>clicks++);bell.addEventListener('click',()=>clicks++);
+  for(const [theme,dir,zoom] of [['dark','ltr',1],['light','ltr',1],['dark','rtl',1],['dark','ltr',1.25]]){
+   root.dataset.fluxTheme=theme;root.dir=dir;d.body.style.zoom=zoom;p.disabled=true;await wait();const before=list.map(box);const origHTML=[up.innerHTML,bell.innerHTML],origCount=count.textContent,origOpacity=style(up).opacity;const beforeHit=[hit(ui),hit(bi)],authorColor=style(authored).color,unrelatedColor=style(unrelated).color,ordinalFloat=style(ordinal).float,ordinalSize=style(ordinal).fontSize;p.disabled=false;await wait();const after=list.map(box);
+   ok(after.every((r,j)=>eq(r,before[j])),`${width} ${theme} ${dir} ${zoom} exact native geometry`);
+   for(const e of [ui,circle,bi]){ok(style(e,'::before').opacity==='0',`${width} ${theme} native glyph hidden only`);ok(style(e,'::after').maskImage!=='none'&&style(e,'::after').pointerEvents==='none',`${width} ${theme} actual mask/no pointer`);}
+   ok(up.innerHTML===origHTML[0]&&bell.innerHTML===origHTML[1]&&count.textContent===origCount,`${width} no DOM edits or count changes`);
+   ok(style(up).opacity===origOpacity,`${width} native opacity preserved`);
+   ok(hit(ui)===beforeHit[0]&&hit(bi)===beforeHit[1],`${width} native hit targets identical`);
+   ok(style(d.querySelector('#author-up i'),'::before').opacity!=='0'&&style(d.querySelector('#author-up i'),'::after').content==='none',`${width} authored scroll-like icon untouched`);
+   ok(style(d.querySelector('#author-bell .icon-stack-base'),'::before').opacity!=='0'&&style(d.querySelector('#author-bell .icon-stack-base'),'::after').content==='none',`${width} authored bell-like icon untouched`);
+   const expect=theme==='light'?'rgb(84, 94, 98)':'rgb(182, 187, 195)';ok(style(ui,'::after').backgroundColor===expect,`${width} ${theme} scroll arrow contrast palette`);
+   ok(style(circle,'::after').backgroundColor===style(circle).color,`${width} state circle hue unchanged`);
+   ok(style(ordinal).color===(theme==='dark'?'rgb(182, 187, 195)':'rgb(59, 89, 152)')&&ordinal.getAttribute('style')===originalOrdinalStyle&&style(ordinal).float===ordinalFloat&&style(ordinal).fontSize===ordinalSize,`${width} ${theme} search ordinal contrast and native layout`);
+   ok(style(authored).color===authorColor&&authored.getAttribute('style')===originalOrdinalStyle,`${width} authored inline search-like style unchanged`);
+   ok(style(unrelated).color===unrelatedColor&&unrelated.getAttribute('style')===originalOrdinalStyle,`${width} unrelated card inline style unchanged`);
+   // Native hover animation modifies wrapper opacity, which the patch must never override.
+   up.style.opacity='1';ok(style(up).opacity==='1',`${width} native hover opacity`);up.style.opacity='.7';
+  }
+  d.body.style.zoom=1;root.dir='ltr';root.dataset.fluxTheme='dark';bell.style.color='rgb(230,110,40)';count.textContent='9';ok(style(circle,'::after').backgroundColor==='rgb(230, 110, 40)'&&style(count).color==='rgb(230, 110, 40)'&&count.textContent==='9',`${width} notification state/count exact`);
+  // Event delivery uses the native element (the pseudo-element cannot intercept).
+  ui.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));bi.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));ok(clicks===2,`${width} original click handlers`);up.focus();ok(d.activeElement===up,`${width} native focus`);
+  const old=bi.className;bi.classList.remove('icon-light');ok(style(bi,'::after').content==='none'&&style(bi,'::before').opacity!=='0',`${width} native state class switch restored`);bi.className=old;
+  ui.classList.add('fx-ui-native');ok(style(ui,'::after').content==='none',`${width} no double icon if existing decorator`);ui.classList.remove('fx-ui-native');
+  up.style.display='none';bell.style.display='none';bell.style.visibility='hidden';ok(box(up)[2]===0&&box(bell)[2]===0,`${width} hidden controls remain hidden`);up.style.display='block';bell.style.display='block';bell.style.visibility='visible';ok(style(ui,'::after').content==='""'&&style(bi,'::after').content==='""',`${width} shown controls restore mask`);
+  root.removeAttribute('data-flux-theme');for(const e of [ui,circle,bi])ok(style(e,'::before').opacity==='1'&&style(e,'::after').content==='none',`${width} theme off native glyph restore`);
+  ok(style(ordinal).color==='rgb(59, 89, 152)'&&ordinal.getAttribute('style')===originalOrdinalStyle,`${width} search ordinal off native color`);
+  ok(d.querySelectorAll('.fx-ui-svg,.fx-search-svg').length===0,`${width} CSS-only no orphan/duplicate SVG`);
+  frame.remove();
+ }
+ out.textContent='PASS '+n;
+}catch(e){out.textContent='FAIL '+e.message;}})();
+</script>

@@ -1,0 +1,165 @@
+<!doctype html><meta charset="utf-8">
+<title>Synthetic native icon controls</title>
+<style>
+:root{font:14px Arial,sans-serif}
+body{margin:12px}
+h2{font-size:16px;margin-block:8px}
+.wysiwyg{border:1px solid #999;padding:5px}
+.wysiwyg ul.toolbar{list-style:none;padding:0;width:100%;display:flex;flex-wrap:wrap}
+.wysiwyg ul.toolbar li{width:16px;height:16px;border:1px dotted #f0f0f0;display:block;margin:1px 2px 3px 0;opacity:.85;cursor:pointer;background:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7") no-repeat}
+.wysiwyg ul.toolbar li.separator{width:1px;height:16px;margin:0 4px;background:none;border:0}
+.wysiwyg ul.toolbar li.active,.wysiwyg ul.toolbar li.wysiwyg-button-hover{border:1px outset #e0e0e0;opacity:1}
+.wysiwyg ul.toolbar li.active{background-color:rgb(255,255,64);border:1px solid;border-color:#aaa #d0d0d0 #d0d0d0 #aaa}
+.wysiwyg ul.toolbar li.disabled{opacity:.3;cursor:not-allowed}
+.markItUp .markItUpHeader ul, .markItUp .markItUpHeader ul li{list-style:none;padding:0;margin:0}
+.markItUp .markItUpHeader ul{display:flex;flex-wrap:wrap}
+.markItUp .markItUpHeader ul li{position:relative}
+.markItUp .markItUpHeader ul a{width:16px;height:16px;padding:3px;display:block;text-indent:-10000px;background-image:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");background-repeat:no-repeat;color:black}
+.markItUp .markItUpHeader ul .markItUpDropMenu{margin-right:5px;background:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7") 115% 50% no-repeat}
+.markItUp .markItUpHeader ul ul{display:none;position:absolute;top:22px;left:0;background:white;z-index:5;border:1px solid #b9b9b9}
+.markItUp .markItUpHeader ul li.open > ul{display:block}
+.markItUp .markItUpHeader ul ul a{width:120px;padding:5px 5px 5px 25px;background-position:2px 50%;text-indent:0}
+.markItUp .markItUpHeader ul ul a:hover{color:white;background-color:rgb(60,118,157)}
+.markItUp .markItUpHeader ul ul .markItUpDropMenu{background:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7") 100% 50% no-repeat white}
+.markItUp .markItUpResizeHandle{display:block;width:22px;height:5px;background-image:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");cursor:n-resize}
+#facebox{position:relative;width:740px;min-height:60px;border:1px solid #888}
+#facebox a.close{position:absolute;top:5px;right:5px;padding:2px}
+#facebox .close img{width:8px;height:8px;opacity:.3}
+#facebox .close:hover img{opacity:1}
+.spoiler::before{width:16px;height:16px;content:" ";float:left;display:block;background:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7") no-repeat}
+.spoiler.spoiler-open::before{background:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7") left bottom no-repeat}
+.spoiler .spoiler-title{border-bottom:1px dashed;cursor:pointer}
+.spoiler-content{margin:5px 0}
+</style>
+<script>
+const beforeCSS=BASE_LITERAL, packedCSS=PACKED_LITERAL, map=MAPPING_LITERAL;
+const locationMock=new URL('https://codeforces.com/profile/synthetic');
+const forPage=(location,document)=>THEME_LITERAL;
+const skin=forPage(locationMock,document);
+skin(beforeCSS,'light','amber');
+const base=document.getElementById('carbon-rounds-css');
+delete document.documentElement.dataset.fluxTheme;
+</script>
+<h2>Message editor (synthetic native controls)</h2>
+<div id="facebox"><div class="content"><form class="send-talk-form"><div class="wysiwyg"><ul class="toolbar" id="wtoolbar"></ul></div></form></div><a class="close" href="#close"><img class="close_image" src="/static/images/facebox/closelabel.png" title="close" alt="close" width="8" height="8"></a></div>
+<h2>Markdown comment and complete editor</h2>
+<div class="miu-comment"><div class="markItUp"><div class="markItUpHeader"><ul id="commentToolbar"></ul></div><i class="markItUpResizeHandle"></i></div></div>
+<div class="miu-complete"><div class="markItUp"><div class="markItUpHeader"><ul id="completeToolbar"></ul></div><i class="markItUpResizeHandle"></i></div></div>
+<h2>Native spoiler (inside author prose; generated indicator only)</h2>
+<div class="ttypography"><div class="spoiler" id="spoiler"><span class="spoiler-title" tabindex="0">Show details</span><div class="spoiler-content">Unchanged authored content <span style="color:rgb(200,20,20)">red</span></div></div></div>
+<div><span id="unrelated" class="bold" style="background-image:url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7')">Author unrelated icon</span></div>
+<output>WAIT</output>
+<script>
+(()=>{
+ const root=document.documentElement,q=s=>document.querySelector(s),out=q('output'),css=(e,p)=>getComputedStyle(e,p);
+ const create=(tag,cls)=>Object.assign(document.createElement(tag),{className:cls});
+ const nativeClicks=new Map(), makeClick=e=>{nativeClicks.set(e,0);e.addEventListener('click',ev=>{ev.preventDefault();nativeClicks.set(e,nativeClicks.get(e)+1)});};
+ const controls=[],anchors=[],subs=[],nativeUnchanged=[q('#unrelated')];
+ for(const c of Object.keys(map.wysiwyg)){
+   const li=create('li',c+(c==='bold'?' active':c==='italic'?' disabled':c==='underline'?' wysiwyg-button-hover':''));
+   li.title='Native '+c;li.tabIndex=0;if(c==='italic')li.setAttribute('aria-disabled','true');
+   li.setAttribute('aria-label',li.title);makeClick(li);q('#wtoolbar').append(li);controls.push(li);
+ }
+ for(const name of ['separator','empty','unrecognized-command']){
+   const li=create('li',name);q('#wtoolbar').append(li);nativeUnchanged.push(li);
+ }
+ for(const [mode,toolbar,brand] of [['comment','#commentToolbar',8],['complete','#completeToolbar',12]]){
+   for(const [i,name] of Object.entries(map[mode])){
+     const li=create('li','markItUpButton'+i);
+     const a=create('a','');a.href='#'+mode+i;a.title=name;a.textContent='Native '+name;makeClick(a);li.append(a);q(toolbar).append(li);anchors.push(a);
+     if(name==='image'||name==='link'){
+       li.classList.add('markItUpDropMenu');if(mode==='comment'&&name==='image')li.classList.add('open');
+       const ul=create('ul',''),subLi=create('li','markItUpButton'+i+'-1 markItUpDropMenu'),subA=create('a','');
+       subA.href='#sub'+mode+i;subA.title='Nested '+name;subA.textContent='Nested '+name;makeClick(subA);
+       subLi.append(subA);ul.append(subLi);li.append(ul);subs.push(subA);
+     }
+   }
+   const b=create('li','markItUpButton'+brand),ba=create('a','');ba.href='#tags';ba.title='Codeforces tags';ba.textContent='Brand';b.append(ba);q(toolbar).append(b);nativeUnchanged.push(ba);
+   const p=create('li','preview'),pa=create('a','');pa.href='#preview';pa.title='Preview';pa.textContent='Preview';makeClick(pa);p.append(pa);q(toolbar).append(p);anchors.push(pa);
+ }
+ const close=q('#facebox a.close'),closeImg=q('#facebox img.close_image'),spoiler=q('#spoiler'),title=q('.spoiler-title');makeClick(close);makeClick(title);
+ title.addEventListener('click',()=>spoiler.classList.toggle('spoiler-open'));
+ const resize=[...document.querySelectorAll('.markItUpResizeHandle')],dropdowns=[...document.querySelectorAll('.markItUpDropMenu')];
+ const content=q('.spoiler-content').innerHTML;
+ const width=VIEWPORT_LITERAL;const active=q('.wysiwyg li.active'),disabled=q('.wysiwyg li.disabled');
+ const submenu=q('.markItUpButton5.open ul'),submenuLink=submenu.querySelector('a');
+ const hoverRule=()=>[...base.sheet.cssRules].some(r=>r.selectorText?.includes('.markItUpHeader ul ul a:is(:hover,')&&r.selectorText.includes(':focus-visible')&&r.style.backgroundColor==='var(--hover)'&&r.style.color==='var(--text)');
+ const lum=rgb=>{const values=rgb.match(/[\d.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*values[0]+.7152*values[1]+.0722*values[2]};
+ const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+ let count=0;const assert=(x,msg)=>{if(!x)throw Error(msg);count++};
+ const geometry=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*1000)/1000).join(',')};
+ const state=e=>[css(e).opacity,css(e).display,css(e).borderTopStyle,e.closest('.wysiwyg ul.toolbar')?css(e).borderTopColor:"",css(e).cursor,e.title,e.getAttribute('href'),e.getAttribute('aria-disabled'),e.getAttribute('aria-label'),e.tabIndex,e.textContent].join('|');
+ const mask=(e,p='::before')=>css(e,p).maskImage||css(e,p).webkitMaskImage;
+ const vector=(e,p='::before')=>mask(e,p).startsWith('url("data:image/svg+xml,');
+ const preserved=[...controls,...anchors,...subs,...resize,...dropdowns,close,closeImg,title,spoiler,...nativeUnchanged];
+ function capture(){return new Map(preserved.map(e=>[e,{geo:geometry(e),state:state(e),img:css(e).backgroundImage,filter:css(e).filter,bg:css(e).backgroundColor,style:e.getAttribute('style'),cls:e.className}]));}
+ function click(e){const n=nativeClicks.get(e);e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));assert(nativeClicks.get(e)===n+1,'native click remains '+e.title);}
+ try{
+  assert(window.innerWidth===width,"actual viewport width");
+  const off=capture();const offSubmenuBG=css(submenu).backgroundColor,offSubmenuColor=css(submenuLink).color;
+  for(const mode of ['dark','light']){
+   skin(beforeCSS,mode,'amber');
+   const before=capture(),spoilerSize=[css(spoiler,'::before').width,css(spoiler,'::before').height,css(spoiler,'::before').float].join('|');
+   const nativeSubmenuBG=css(submenu).backgroundColor,nativeSubmenuColor=css(submenuLink).color;
+   base.textContent=packedCSS;
+   for(const e of [...controls,...anchors,...subs]){
+    const b=before.get(e);
+    assert(css(e).backgroundImage==='none','native raster suppressed '+e.title);
+    assert(vector(e),'vector mask present '+e.title);
+    assert(css(e,'::before').pointerEvents==='none','decoration cannot receive clicks '+e.title);
+    assert(geometry(e)===b.geo,'native click slot preserved '+e.title);
+    assert(state(e)===b.state,'native state/title/focus preserved '+e.title);
+    assert(e.getAttribute('style')===b.style&&e.className===b.cls,'native node not mutated '+e.title);
+    click(e);
+   }
+   assert(css(disabled).opacity===before.get(disabled).state.split('|')[0]&&css(disabled).cursor==='not-allowed','native disabled opacity/cursor unchanged');
+   assert(css(active).borderTopColor===before.get(active).state.split('|')[3]&&css(active).opacity==='1','native active border and opacity unchanged');
+   for(const e of controls){
+     assert(mode==='dark'?css(e).filter==='none':css(e).filter===before.get(e).filter,'dark-only native sprite filter override');
+   }
+   assert(mode==='dark'?css(active).backgroundColor==='rgb(53, 51, 30)':css(active).backgroundColor===before.get(active).bg,'active state palette remains distinct');
+   assert(contrast(css(active,'::before').backgroundColor,css(active).backgroundColor)>=3,'active icon contrast');
+   assert(mode==='dark'?css(submenu).backgroundColor==='rgb(25, 27, 30)':css(submenu).backgroundColor===nativeSubmenuBG,'dark-only native submenu palette');
+   assert(mode==='dark'?css(submenuLink).color==='rgb(216, 218, 222)':css(submenuLink).color===nativeSubmenuColor,'submenu ink');
+   assert(contrast(css(submenuLink).color,css(submenu).backgroundColor)>=4.5,'submenu text contrast');
+   if(mode==='dark'){
+     assert(hoverRule(),'hover and focus share scoped native submenu palette');
+     submenuLink.focus({preventScroll:true});
+     assert(document.activeElement===submenuLink&&submenuLink.matches(':focus-visible'),'native submenu keyboard focus');
+     assert(css(submenuLink).backgroundColor==='rgb(37, 40, 44)'&&contrast(css(submenuLink).color,css(submenuLink).backgroundColor)>=4.5,'focused menu contrast');
+     submenuLink.blur();
+   }
+   for(const e of nativeUnchanged){
+    const b=before.get(e);
+    assert(css(e).backgroundImage===b.img,'unrecognized/brand/separator remains native');
+    assert(geometry(e)===b.geo,'unrecognized native geometry preserved');
+   }
+   for(const e of [...resize,...dropdowns]){
+    assert(css(e).backgroundImage==='none','native control bitmap suppressed');
+    assert(vector(e,e.classList.contains('markItUpDropMenu')?'::after':'::before'),'native control vector present');
+    assert(state(e)===before.get(e).state&&geometry(e)===before.get(e).geo,'native grip/menu state and geometry preserved');
+   }
+   assert(vector(close,'::after')&&css(closeImg).opacity==='0','facebox close vector overlay');
+   assert(geometry(close)===before.get(close).geo&&geometry(closeImg)===before.get(closeImg).geo,'close slot and padding preserved');
+   assert(closeImg.title==='close'&&close.getAttribute('href')==='#close','close title and target preserved');click(close);
+   assert(vector(spoiler),'spoiler closed vector');
+   assert([css(spoiler,'::before').width,css(spoiler,'::before').height,css(spoiler,'::before').float].join('|')===spoilerSize,'spoiler indicator geometry preserved');
+   const closedMask=mask(spoiler);click(title);assert(spoiler.classList.contains('spoiler-open'),'native spoiler toggles');
+   assert(vector(spoiler)&&mask(spoiler)!==closedMask,'open arrow is distinct');
+   click(title);assert(!spoiler.classList.contains('spoiler-open')&&mask(spoiler)===closedMask,'closed arrow restored');
+   assert(q('.spoiler-content').innerHTML===content,'author spoiler content untouched');
+   base.textContent=beforeCSS;
+  }
+  delete root.dataset.fluxTheme;base.textContent=packedCSS;
+  for(const e of preserved){const b=off.get(e);assert(geometry(e)===b.geo&&state(e)===b.state&&css(e).backgroundImage===b.img,'theme off native restoration');}
+  assert(!vector(close,'::after')&&!vector(spoiler),'off native dialog/spoiler');
+  assert(css(submenu).backgroundColor===offSubmenuBG&&css(submenuLink).color===offSubmenuColor,'off native submenu palette restored');
+  assert(controls.every(e=>css(e).filter===off.get(e).filter)&&css(active).backgroundColor===off.get(active).bg,'off native filter/active palette restored');
+  assert(q('.spoiler-content').innerHTML===content,'off author content preserved');
+  out.textContent='PASS '+count;
+  // Optional synthetic visual evidence only; controls are still fake, no network actions.
+  if(location.search.includes('visual=dark')){root.dataset.fluxTheme='dark';base.textContent=packedCSS;}
+  if(location.search.includes('visual=light')){root.dataset.fluxTheme='light';base.textContent=packedCSS;}
+ }catch(e){out.textContent='FAIL '+e.message;}
+})();
+</script>

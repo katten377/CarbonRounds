@@ -46,6 +46,15 @@ jobs:
           python tests/comment_cards.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
           python tests/message_history.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
           python tests/submission_progress.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/language_flags.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/blog_meta_mobile.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/editor_icons.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/ratings_caption.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/catalog_ratings.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/global_controls.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/ui_icons.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/technical_icons.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
+          python tests/gym_filter_mobile.py; if ($LASTEXITCODE) {exit $LASTEXITCODE}
           & ./tests/signer_guard.ps1
       - name: Compile and verify with ephemeral test signing key (not a release)
         shell: pwsh

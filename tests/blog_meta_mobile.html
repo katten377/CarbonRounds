@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<output>NOT RUN</output><script>
+const forPage=(location,document)=>{const globalThis=document.defaultView; ICONS_SCRIPT; return THEME_SCRIPT;};
+const css=CSS_LITERAL, result=document.querySelector('output');let n=0;
+const ok=(b,m)=>{if(!b)throw Error(m);n++};
+(async()=>{try{
+ for(const width of [320,360,392,480,600,700,701,768,1280]){
+  const frame=document.createElement('iframe');frame.width=width;frame.height=700;document.body.append(frame);const d=frame.contentDocument,w=frame.contentWindow,url=new URL('https://codeforces.com/blog/entry/160407');
+  d.head.innerHTML=`<base href="https://codeforces.com/"><style>body{margin:0;padding:10px;font:14px sans-serif}#body{width:100%}.roundbox.meta{position:relative;box-sizing:border-box;border:1px solid gray;height:35px;overflow:auto}.left-meta{float:left;width:112px;min-height:32px}.right-meta{float:right;width:315px;max-width:100%;min-height:28px}.meta ul{display:flex;align-items:center;gap:8px;list-style:none;padding:4px 8px;margin:0;flex-wrap:wrap}.right-meta li{font-size:13px;white-space:nowrap}.meta img{vertical-align:middle}.left-meta a{position:relative;display:inline-block}</style>`;
+  d.body.innerHTML=`<div id="body"><div id="page"><div id="pageContent"><div class="topic"><div class="roundbox meta"><div class="left-meta"><ul><li><a href="#up" class="topic-vote-up-42"><img width="22" height="22" src="/images/actions/voteup-gray.png" alt="Vote up" title="Vote up"></a></li><li>+42</li><li><a href="#down" class="topic-vote-down-42"><img width="22" height="22" src="/images/actions/votedown-gray.png" alt="Vote down" title="Vote down"></a></li></ul></div><div class="right-meta"><ul><li><a href="#user">MikeMirzayanov</a></li><li>4 days ago</li><li><a href="#comments">323</a></li></ul></div></div></div><div class="roundbox meta" id="other">Not a topic footer</div></div></div></div>`;
+  const root=d.documentElement,meta=d.querySelector('.topic>.meta'),right=meta.querySelector('.right-meta'),other=d.getElementById('other'),links=[...meta.querySelectorAll('.left-meta a')];
+  const snapshot=()=>links.map(a=>[a.getAttribute('href'),a.querySelector('img').getAttribute('src'),a.querySelector('img').getAttribute('alt'),a.querySelector('img').getAttribute('title'),a.querySelector('img').getAttribute('style')]);
+  const original=JSON.stringify(snapshot());let clicks=0;for(const a of links)a.addEventListener('click',e=>{e.preventDefault();clicks++});
+  const contained=()=>right.getBoundingClientRect().bottom<=meta.getBoundingClientRect().bottom+.5;
+  for(const mode of ['dark','light']){
+   forPage(url,d)(css,mode,'amber');await new Promise(r=>setTimeout(r,40));
+   ok(meta.scrollHeight<=meta.clientHeight+1&&meta.scrollWidth<=meta.clientWidth+1,`${width}/${mode}: no footer scrolling (${meta.clientWidth}x${meta.clientHeight} vs ${meta.scrollWidth}x${meta.scrollHeight})`);
+   ok(contained(),`${width}/${mode}: right metadata visible`);
+   if(width>700)ok(Math.abs(meta.getBoundingClientRect().height-35)<1,'desktop native height');
+   ok(Math.abs(other.getBoundingClientRect().height-35)<1,'unrelated roundbox untouched');
+   for(const [i,a] of links.entries()){
+    const img=a.querySelector('img'),svg=a.querySelector('svg.fx-ui-svg');
+    ok(a===meta.querySelectorAll('.left-meta a')[i]&&img.classList.contains('fx-ui-native'),'native anchor and image retained');
+    ok(svg?.dataset.fxIcon===(i?'topic-vote-down':'topic-vote-up'),'actual bundled vector mapping');
+    ok(w.getComputedStyle(svg).pointerEvents==='none','decoration never intercepts input');
+    const r=img.getBoundingClientRect(),s=svg.getBoundingClientRect(),hit=d.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    ok(hit?.closest('a')===a,'native clickable hit target preserved');
+    ok(Math.abs(s.left-r.left)<.5&&Math.abs(s.top-r.top)<.5&&Math.abs(s.width-r.width)<.5&&Math.abs(s.height-r.height)<.5,'actual icon geometry aligned');a.click();
+   }
+   ok(clicks===links.length*(mode==='dark'?1:2),'offline native click handlers preserved');
+   ok(meta.querySelectorAll('svg.fx-ui-svg').length===2,'no duplicate decoration on reinjection');
+   ok(JSON.stringify(snapshot())===original,'href, src, alt, title and inline style unchanged');
+  }
+  delete root.dataset.fluxTheme; // verify CSS scope, not an app setting
+  ok(Math.abs(meta.getBoundingClientRect().height-35)<1,'native height restored outside theme scope');
+  ok(JSON.stringify(snapshot())===original,'native attributes retained');frame.remove();
+ }
+ result.textContent='PASS '+n;
+}catch(e){result.textContent='FAIL '+n+' '+e.message;}})();
+</script>

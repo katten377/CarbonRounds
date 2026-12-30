@@ -2,10 +2,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <output>NOT RUN</output>
 <script>
-const forPage=(location,document)=>THEME_SCRIPT;
+const forPage=(location,document)=>{const globalThis=document.defaultView; ICONS_SCRIPT; return THEME_SCRIPT;};
 const css=CSS_LITERAL, result=document.querySelector('output');let checks=0;
 function ok(value,message){checks++;if(!value)throw Error(message);}
-try{
+(async()=>{try{
  for(const width of [320,392,768,1280]){
   const frame=document.createElement('iframe');frame.width=width;frame.height=820;document.body.append(frame);
   const d=frame.contentDocument,w=frame.contentWindow,url=new URL('https://codeforces.com/blog/greateric?locale=ru');
@@ -34,8 +34,23 @@ try{
   url.pathname='/blog/entry/123';apply('dark');ok(originalBlack(),'nonlisting navigation restores previous owned inline style');apply('dark');ok(originalBlack(),'entry page not targeted');url.pathname='/profile/greateric';apply('dark');ok(originalBlack(),'profile not targeted');
   url.pathname='/blog/greateric';apply('dark');ok(darkInk(),'return listing');const replacement=native.cloneNode(true);replacement.setAttribute('style',original);native.replaceWith(replacement);apply('dark');ok(darkInk(replacement),'fresh replacement heading after reinjection');ok(native.getAttribute('style')===original,'detached previous heading restored');apply('light');ok(color(replacement)==='rgb(0, 0, 0)'&&replacement.getAttribute('style')===original,'replacement light exact restore');
   apply('dark','amber',new URL('https://example.invalid/blog/greateric'));ok(replacement.getAttribute('style')===original,'foreign origin not touched');ok(untouched(),'all authored and foreign link inline styles unchanged');
+  // CarbonStyle already injected on commit and finish before the site creates its heading.
+  const pause=()=>new Promise(r=>setTimeout(r,40));
+  const blogMarkup=`<div id="pageContent"><div><div><h3><a id="late" href="/blog/wrusc" style="${original}">Блог пользователя wrusc</a></h3></div></div><div class="topic"><div class="ttypography"><h3><a id="lateAuthor" href="/blog/wrusc" style="color:black !important">Authored</a></h3></div></div></div>`;
+  d.querySelector('#page').innerHTML='';url.pathname='/blog/wrusc';apply('dark');apply('dark');
+  ok(!node('late')&&d.querySelectorAll('#carbon-rounds-css').length===1,'commit and finish before native heading');
+  d.querySelector('#page').innerHTML=blogMarkup;await pause();let late=node('late');ok(darkInk(late),'delayed heading after both injections');
+  late.setAttribute('style',original);await pause();ok(darkInk(late),'native black rewritten after injection');
+  late.style.marginLeft='7px';await pause();ok(darkInk(late)&&late.style.marginLeft==='7px','unrelated native mutation retained');
+  late.style.setProperty('color','red','important');await pause();ok(color(late)==='rgb(255, 0, 0)','external nonblack retained');
+  late.setAttribute('style',original);await pause();ok(darkInk(late),'native black returned and recolored');
+  const oldLate=late,newLate=late.cloneNode(true);newLate.setAttribute('style',original);late.replaceWith(newLate);late=newLate;await pause();ok(darkInk(late),'replacement native heading themed without reinjection');ok(oldLate.getAttribute('style')===original,'detached original style restored');
+  late.setAttribute('href','/blog/other');await pause();ok(color(late)==='rgb(0, 0, 0)'&&late.getAttribute('style')===original,'foreign destination restored');late.setAttribute('href','/blog/wrusc');await pause();ok(darkInk(late),'matching destination recolored');
+  apply('light');ok(late.getAttribute('style')===original&&color(late)==='rgb(0, 0, 0)','light exact restore');d.querySelector('#page').innerHTML=blogMarkup;await pause();late=node('late');ok(late.getAttribute('style')===original&&color(late)==='rgb(0, 0, 0)','late light heading unchanged');
+  apply('dark');ok(darkInk(late),'dark after light');ok(node('lateAuthor').getAttribute('style')==='color:black !important','late author style preserved');apply('light');
+  d.body.innerHTML='';apply('dark');apply('dark');d.body.innerHTML=`<div id="body"><div id="page">${blogMarkup}</div></div>`;await pause();late=node('late');ok(darkInk(late),'late whole shell after commit and finish');apply('light');ok(late.getAttribute('style')===original,'late shell light exact restore');
   frame.remove();
  }
  result.textContent='PASS '+checks;
-}catch(e){result.textContent='FAIL '+checks+' '+e.message;}
+}catch(e){result.textContent='FAIL '+checks+' '+e.message;}})();
 </script>

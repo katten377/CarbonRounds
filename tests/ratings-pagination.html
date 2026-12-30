@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<output>WAIT</output><script>
+const forPage=(location,document)=>THEME_SCRIPT;
+const css=CSS_LITERAL, out=document.querySelector('output'); let n=0;
+const ok=(b,msg)=>{if(!b)throw Error(msg);n++};
+const native=`html{font-size:10px}body{margin:0}#body{margin:0 10px}
+.custom-links-pagination{font-size:1.2rem;width:50%;min-width:400px;margin:1em auto;text-align:center}
+.custom-links-pagination a{margin:0 .5em;color:gray;text-decoration:none!important}
+.custom-links-pagination .active{color:black;font-weight:bold}
+.datatable table{width:100%;min-width:432px;border-collapse:collapse}
+.second-level-menu ul{padding:0;margin:0;list-style:none}
+.second-level-menu li{display:inline-block}`;
+const links=Array.from({length:94},(_,i)=>`<nobr><span class="page-index" pageindex="${i+2}"><a href="/contest/2297/ratings/page/${i+2}">${(i+1)*100+1}&nbsp;-&nbsp;${(i+2)*100}</a></span></nobr> `).join('');
+const markup=`<div id="body"><div id="header"><a href="/"><img alt="Codeforces" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%2260%22%3E%3C/svg%3E"></a><div class="lang-chooser"><a href="/enter">Enter</a></div></div><div id="pageContent">
+<div class="second-level-menu"><ul class="second-level-menu-list"><li class="selectedLava"><a href="/contest/2297/ratings">Rating Changes</a></li></ul></div>
+<div class="datatable"><div><table><tr><th>#</th><th>Who</th><th>=</th><th>╬Ф</th><th>Rating</th><th></th></tr>
+<tr><td class="dark">1</td><td class="dark"><a class="rated-user user-green">Synthetic</a></td><td class="dark">1</td>
+<td class="dark"><span id="positive" style="color:green;font-weight:bold;">+765</span></td>
+<td class="dark"><span id="rank" class="user-green" style="color:green;font-weight:bold;">1700</span></td>
+<td class="dark"><span id="control" class="user-green" style="color:green;font-weight:bold;">1700</span></td></tr>
+<tr><td>2</td><td>Other</td><td>2</td><td><span id="negative" style="color: red;font-weight:bold;">-34</span></td><td>1500</td><td></td></tr>
+<tr><td>3</td><td>Neutral</td><td>3</td><td><span id="neutral" style="color:gray;font-weight:bold;">0</span></td><td>1500</td><td></td></tr>
+</table></div></div>
+<div class="custom-links-pagination" id="pagination"><nobr><span class="page-index active" pageindex="1">1&nbsp;-&nbsp;100</span></nobr> ${links}</div>
+</div></div>`;
+const L=c=>c.match(/[\d.]+/g).slice(0,3).map(Number).map(i=>i/255).map(i=>i<=.04045?i/12.92:((i+.055)/1.055)**2.4).reduce((s,v,i)=>s+[.2126,.7152,.0722][i]*v,0);
+const ratio=(fg,bg)=>{const a=L(fg),b=L(bg);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+try{
+for(const width of [320,360,390,480,600,700,701,960,1440]){
+const frame=document.createElement('iframe');frame.width=width;frame.height=700;frame.style.border='0';document.body.append(frame);const d=frame.contentDocument,w=frame.contentWindow;
+d.head.innerHTML='<base href="https://codeforces.com/"><style>'+native+'</style>';d.body.innerHTML=markup;const url=new URL('https://codeforces.com/contest/2297/ratings?locale=en');
+const root=d.documentElement,page=d.querySelector('#pageContent'),pagination=d.querySelector('#pagination'),active=d.querySelector('.page-index.active'),positive=d.querySelector('#positive'),negative=d.querySelector('#negative'),neutral=d.querySelector('#neutral'),rank=d.querySelector('#rank'),control=d.querySelector('#control');
+const color=e=>w.getComputedStyle(e).color, bg=e=>{let b;for(;e;e=e.parentElement){b=w.getComputedStyle(e).backgroundColor;if(b!=='rgba(0, 0, 0, 0)'&&b!=='transparent')return b}return 'rgb(255,255,255)'};
+const before=pagination.getBoundingClientRect().width, original={active:color(active),positive:color(positive),negative:color(negative)}, oldLinks=[...pagination.querySelectorAll('a')].map(e=>e.getAttribute('href')).join('|');
+ok(before>=400&&original.active==='rgb(0, 0, 0)'&&original.positive==='rgb(0, 128, 0)'&&original.negative==='rgb(255, 0, 0)','unthemed native rating fixture');
+for(const theme of ['dark','light'])for(const accent of ['amber','mist','steel','brick','mint']){
+forPage(url,d)(css,theme,accent);
+ok(root.dataset.fluxTheme===theme, 'actual injected theme');
+ok(d.querySelectorAll('#carbon-rounds-css').length===1,'single injected stylesheet');
+ok(d.querySelectorAll('.cr-brand').length===1&&d.querySelector('.cr-brand').textContent==='Codeforces','reduced header retained');
+ok(!d.querySelector('.fx-prep,.cc-prep'),'no motivation art injected');
+const a=pagination.getBoundingClientRect().width, available=page.clientWidth, vars=w.getComputedStyle(root);
+ok(a<=available+1,`${width} ${theme} pagination width ${a} > ${available}`);
+if(available>=400)ok(Math.abs(a-Math.max(400,available/2))<2,`${width} ${theme} desktop width changed ${a}/${before}`);
+else ok(a>=available-1,`${width} ${theme} narrow pagination wasted space`);
+ok(root.scrollWidth<=root.clientWidth+1,`${width} ${theme} document overflow ${root.scrollWidth}/${root.clientWidth}`);
+ok(ratio(color(active),bg(active))>=4.5,`${width} ${theme} active range contrast`);
+ok(ratio(color(positive),bg(positive))>=4.5,`${width} ${theme} positive delta contrast`);
+ok(ratio(color(negative),bg(negative))>=4.5,`${width} ${theme} negative delta contrast`);
+ok(color(rank)===color(control),`${width} ${theme} neighboring rank color changed`);
+ok(color(neutral)!==color(positive)&&color(neutral)!==color(negative),`${width} ${theme} neutral delta changed meaning`);
+ok([...pagination.querySelectorAll('a')].map(e=>e.getAttribute('href')).join('|')===oldLinks&&pagination.querySelectorAll('a').length===94,`${width} ${theme} links changed`);
+const link=pagination.querySelector('a');let clicked=0;link.onclick=e=>{e.preventDefault();clicked++};link.click();ok(clicked===1,`${width} ${theme} native link click changed`);
+ok(positive.getAttribute('style')==='color:green;font-weight:bold;'&&negative.getAttribute('style')==='color: red;font-weight:bold;','native delta styles retained');
+}
+}
+out.textContent='PASS '+n;
+}catch(error){out.textContent='FAIL '+error.message}
+</script>

@@ -1,0 +1,132 @@
+<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><output>WAIT</output><script>
+const css=CSS_LITERAL, icons=ICON_LITERAL, theme=THEME_LITERAL, out=document.querySelector('output'); let n=0;
+const ok=(v,m)=>{if(!v)throw Error(m);n++};
+const img=(id,name,w,folder='actions',extra='')=>'<img id="'+id+'" width="'+w+'" height="'+w+'" src="//codeforces.com/codeforces.org/s/82807/images/'+folder+'/'+name+'" alt="'+id+'" title="'+id+'" '+extra+'>';
+const action=(id,d,name,w,extra='')=>'<a id="'+id+'-link" class="vote-for-comment" votedirection="'+d+'" href="#">'+img(id,name,w,'actions',extra)+'</a>';
+const topic='<div class="topic"><div class="title">Blog</div><div class="info">'+img('flag','gb.png',24,'flags/24')+'</div><div>'+img('tag','tags.png',16,'blog')+' Tags</div><div>'+img('clip','paperclip-16x16.png',16,'icons')+' Tutorial of <a href="/contest/1">Round</a></div><div class="ttypography">'+img('authored','comment-voteup-blue.png',12)+' Author image</div><div class="roundbox meta"><div class="left-meta"><ul><li><a class="topic-vote-up-42" id="tu-link" href="#">'+img('tu','voteup-gray.png',22,'actions','style="vertical-align:middle;position:relative;top:-.2em"')+'</a></li><li class="topic-rating" style="color:green">+688</li><li><a class="topic-vote-down-42" id="td-link" href="#">'+img('td','votedown-gray.png',22,'actions','style="vertical-align:middle;position:relative;top:-.2em"')+'</a></li></ul></div><div class="right-meta"><ul><li><a href="/profile/user">'+img('user','user_16x16.png',16,'blog')+'</a> User</li><li>'+img('date','date_16x16.png',16,'blog')+' Time</li><li><a href="#comments">'+img('count','comments_16x16.png',16,'blog')+'</a> 5</li></ul></div></div></div>';
+const vote='<span class="CommentVoteFrame" id="vote" commentid="99" myvotedirection="0" style="position:relative">'+action('cu',1,'comment-voteup-blue.png',12,'style="position:relative;top:3px;opacity:.35"')+' <span class="commentRating"><span style="color:green">+161</span></span> '+action('cd',-1,'comment-votedown-blue.png',12,'style="position:relative;top:2px;opacity:.35"')+'</span>';
+const hidden='<div class="hidden-comment" style="display:none"><table class="comment-table" commentid="99"><tr><td class="left"><div class="avatar">User</div></td><td class="right"><div class="info"><span class="item"><a class="showComment">show (+1)</a></span><div style="position:absolute;right:0;top:0"><div class="commentVoteFrameHolder" id="hidden-holder"></div></div></div></td></tr></table></div>';
+const shown='<div class="shown-comment"><table class="comment-table" commentid="99"><tr><td class="left"><div class="avatar">User</div></td><td class="right"><div class="info"><span class="item">1 hour ago</span><span class="item"><a class="hideComment">hide</a></span><span class="item"><a id="comment-99" href="#comment-99">#</a></span><div style="position:absolute;right:0;top:0"><div class="commentVoteFrameHolder" id="shown-holder">'+vote+'</div></div></div><div class="comment-content"><div class="ttypography">Hello comment <img width="12" height="12" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22%3E%3Crect width=%2212%22 height=%2212%22 fill=%22blue%22/%3E%3C/svg%3E" id="inline"></div></div><div class="reply info"><a href="#reply">→</a><a href="#reply" id="reply">Reply</a></div></td></tr></table></div>';
+const comments='<div class="comments"><div class="title">'+img('heading','comments-48x48.png',48,'icons')+' Comments</div><div class="comment" commentid="99">'+hidden+shown+'</div></div>';
+const outside=img('unrelated','voteup-gray.png',22)+'<img id="foreign" width="12" height="12" src="https://invalid.example/images/actions/comment-voteup-blue.png"><a id="wrong" class="vote-for-comment" votedirection="-1" href="#">'+img('wrong-img','comment-voteup-blue.png',12)+'</a>';
+const widgets='<div class="datatable"><table><tr><td class="left">'+img('team','team.png',16,'icons')+'</td><td class="status-verdict-cell"><i id="diag" class="icon-warning-sign diagnosticsHint diagnostics-icon" title="Diagnostics" style="display:none;width:12px;height:12px"></i></td></tr></table></div><div class="_CatalogViewFrame_title_actions"><i id="catalog" class="_CatalogViewFrame_catalog-action-icon icon-collapse" title="Collapse" style="display:inline-block;width:16px;height:16px"></i></div>';
+const head='<div id="header"><div><a href="/"><img id="logo" alt="Codeforces" width="100" height="30" src="//codeforces.com/codeforces.org/s/82807/images/codeforces-logo.png"></a></div><div class="lang-chooser"><button class="header-bell"><i class="header-bell__img"></i></button><a href="/profile/user">Tester</a></div></div><div class="menu-box"><div class="menu-list-container"><ul><li><a href="/">Home</a></li><li><a href="/top">Top</a></li></ul></div></div>';
+const shellMarkup=head+'<div id="page"><div id="content"><div id="pageContent">'+topic+comments+widgets+outside+'</div></div></div>';
+const native='<style>html{font-size:10px}body{margin:0;font:14px Arial,sans-serif}#body{max-width:900px;margin:auto}.topic .meta{display:flow-root}.topic .meta .left-meta{float:left}.topic .meta .right-meta{float:right}.topic .meta ul{margin:0;padding:0;list-style:none}.topic .meta ul li{display:inline-block;margin:0 2px}.topic .meta .left-meta ul li img{opacity:.5}.comment-table{width:100%;margin:.25em;border:1px dashed white;border-collapse:collapse}.comment-table td.left{text-align:center;width:100px;padding:.5em}.comment-table td.right{text-align:left;vertical-align:top;padding:.5em}.comment-table .info{font-size:.8em;color:#b9b9b9;position:relative}.commentVoteFrameHolder{display:inline}.comment-table .reply{position:relative;top:-1em}.comments .title img{vertical-align:middle}.avatar{max-width:100%}</style>';
+const schedules=new WeakMap(); const sleep=async w=>{for(let i=0;i<5;i++){await Promise.resolve();const queue=schedules.get(w),callbacks=[...queue.values()];queue.clear();for(const cb of callbacks)cb();}};
+const go=async()=>{
+ for(const width of [320,390,960,1024,1100,1600]){
+  const frame=document.createElement('iframe');frame.width=width;frame.height=700;frame.style.border=0;document.body.append(frame);const w=frame.contentWindow,d=frame.contentDocument,root=d.documentElement;
+  const queue=new Map();let sequence=0;schedules.set(w,queue);w.requestAnimationFrame=cb=>{queue.set(++sequence,cb);return sequence;};w.cancelAnimationFrame=id=>queue.delete(id);d.head.innerHTML=native;
+  d.body.innerHTML='<div id="body">'+shellMarkup+'</div>';
+  w.__crLocation=new URL('https://codeforces.com/blog/entry/1');
+  function apply(mode,path){
+    if(path)w.__crLocation.pathname=path;
+    // Exactly the same module + local theme invocation as CarbonStyle.java.
+    const scr=d.createElement('script');
+    const boot=icons+';\n'+theme+'('+JSON.stringify(css)+','+JSON.stringify(mode)+',"amber")';
+    scr.textContent='(function(location){'+boot+'})(globalThis.__crLocation);';
+    d.head.append(scr);scr.remove();
+  }
+  const key=Symbol.for('CarbonRounds.icons');
+  const el=id=>d.getElementById(id), cs=x=>w.getComputedStyle(x), rect=x=>x.getBoundingClientRect(), near=(a,b)=>Math.abs(a-b)<.8, svg=id=>el(id).nextElementSibling;
+  const waitingColor=()=>{const ref=d.createElement('span');ref.style.color='var(--waiting)';d.body.append(ref);const c=cs(ref).color;ref.remove();return c;};
+  const ids={tu:'topic-vote-up',td:'topic-vote-down',cu:'comment-vote-up',cd:'comment-vote-down',tag:'tag',clip:'paperclip',user:'user',date:'calendar',count:'comment',heading:'comment',team:'users',diag:'warning',catalog:'collapse'};
+  const snap=id=>({src:el(id).getAttribute('src'),alt:el(id).getAttribute('alt'),title:el(id).title,style:el(id).getAttribute('style'),parent:el(id).parentElement});
+  const nativeBefore=Object.fromEntries(Object.keys(ids).map(id=>[id,snap(id)]));
+  apply('dark');await sleep(w);
+  const state=root[key], firstWatcher=state.watcher, module=w.CarbonRoundsIcons;
+  ok(!!firstWatcher,'initial watcher '+width);
+  const sameOverlay=svg('tu');apply('dark');await sleep(w);
+  ok(root[key]===state&&state.watcher===firstWatcher&&sameOverlay===svg('tu')&&w.CarbonRoundsIcons===module,'commit/finish same watcher and module '+width);
+  ok(d.querySelectorAll('#carbon-rounds-css').length===1&&d.querySelectorAll('.fx-bell-icon').length===1&&d.querySelectorAll('.cr-brand').length===1,'one CSS, native bell and text brand '+width);
+  ok(d.querySelector('.cr-brand').textContent==='Codeforces'&&cs(el('logo')).display==='none'&&!d.querySelector('.fx-prep'),'reduced header, no motivation art '+width);
+  const menu=d.querySelector('.menu-list-container');
+  menu.insertAdjacentHTML('beforeend','<form method="get" action="/search"><input class="search" name="query" type="text"></form>');
+  await sleep(w);
+  const searchWatcher=state.watcher, searchSvg=d.querySelector('.fx-search-svg');
+  ok(root[key]===state&&searchWatcher!==firstWatcher&&searchSvg&&!sameOverlay.isConnected,'late native search mounted and old watcher cleaned '+width);
+  apply('light');await sleep(w);apply('dark');await sleep(w);
+  ok(state.watcher===searchWatcher&&d.querySelectorAll('.fx-search-svg').length===1&&d.querySelector('.fx-search-svg')===searchSvg,'mode reinjection no duplicate search '+width);
+  ok(d.querySelector('.fx-search-form').getAttribute('action')==='/search'&&d.querySelector('.fx-search-form').getAttribute('method')==='get','native search form retained '+width);  const mobileSearch=w.matchMedia('(max-width:960px), (max-width:1024px) and (pointer:coarse)').matches;
+  if(width>960&&width<=1024&&!mobileSearch)ok(cs(d.querySelector('.fx-search-form')).display==='none'&&rect(searchSvg).width===0,'hidden native search has no orphan icon '+width);
+  else ok(cs(d.querySelector('.fx-search-form')).display!=='none'&&rect(searchSvg).width>0,'visible native search icon '+width);
+  const kind=(id,want,msg)=>ok(svg(id)?.dataset.fxIcon===want,msg+' '+width);
+  const geo=(id)=>{const a=rect(el(id)),b=rect(svg(id));ok(['left','top','width','height'].every(x=>near(a[x],b[x])), 'geometry '+id+' '+width);ok(cs(svg(id)).pointerEvents==='none'&&svg(id).getAttribute('aria-hidden')==='true'&&svg(id).getAttribute('focusable')==='false','native pointer/aria '+id+' '+width)};
+  for(const [id,k] of Object.entries(ids)){
+    kind(id,k,'map '+id);geo(id);ok(el(id).classList.contains('fx-ui-native')&&cs(el(id)).opacity==='0','decorated native '+id);
+    const now=snap(id),prev=nativeBefore[id];ok(['src','alt','title','style','parent'].every(x=>now[x]===prev[x]),'original node and attributes '+id);
+  }
+  for(const id of ['flag','logo','authored','inline','unrelated','foreign','wrong-img'])
+    ok(!el(id).classList.contains('fx-ui-native')&& !svg(id)?.dataset?.ccIcon,'exclude '+id);
+  const hasSvg=()=>d.querySelectorAll('.fx-ui-svg').length;
+  ok(hasSvg()===Object.keys(ids).length,'no duplicate initial SVG');
+  function setState(id,name,active){
+    const target=el(id);target.src='//codeforces.com/codeforces.org/s/82807/images/actions/'+name;
+    if(id==='cu'||id==='cd')target.style.opacity=active?'1':'.35';
+    target.title=active?'Cancel vote':id;target.alt=target.title;
+  }
+  const link=el('cu-link');let clicks=0;link.addEventListener('click',e=>{e.preventDefault();clicks++});
+  link.addEventListener('mouseover',()=>setState('cu','comment-voteup.png',true));
+  link.addEventListener('mouseout',()=>{if(el('vote').getAttribute('myvotedirection')!=='1')setState('cu','comment-voteup-blue.png',false)});
+  for(const mode of ['dark','light']){
+    apply(mode);await sleep(w);ok(state.watcher===searchWatcher,'same watcher on mode apply '+mode+width);
+    const pos=mode==='dark'?'rgb(162, 232, 179)':'rgb(41, 97, 67)',neg=mode==='dark'?'rgb(255, 165, 161)':'rgb(164, 48, 56)',quiet=mode==='dark'?'rgb(182, 187, 195)':'rgb(84, 94, 98)';
+    for(const id of ['tu','td','cu','cd'])ok(cs(svg(id)).color===quiet&&cs(svg(id)).opacity==='0.72','muted idle '+id+mode);
+    link.dispatchEvent(new w.MouseEvent('mouseover',{bubbles:true}));await sleep(w);
+    kind('cu','comment-vote-up-on','hover source');geo('cu');ok(cs(svg('cu')).color===pos&&cs(svg('cu')).opacity==='1','positive hover '+mode);
+    link.dispatchEvent(new w.MouseEvent('mouseout',{bubbles:true}));await sleep(w);
+    kind('cu','comment-vote-up','mouseout source');ok(cs(svg('cu')).color===quiet,'mouseout muted '+mode);
+    el('vote').setAttribute('myvotedirection','1');setState('cu','comment-voteup.png',true);setState('cd','comment-votedown.png',true);
+    setState('tu','voteup-voted.png',true);setState('td','votedown-voted.png',true);await sleep(w);
+    for(const [id,k,color] of [['cu','comment-vote-up-on',pos],['cd','comment-vote-down-on',neg],['tu','topic-vote-up-on',pos],['td','topic-vote-down-on',neg]]){
+      kind(id,k,'active '+mode);geo(id);ok(cs(svg(id)).color===color&&cs(svg(id)).opacity==='1','active contrast '+id+mode);
+      ok(svg(id).firstElementChild.getAttribute('fill')==='currentColor'&&svg(id).firstElementChild.getAttribute('stroke')==='none','filled SVG triangle '+id);
+      ok(el(id).title==='Cancel vote'&&el(id).alt==='Cancel vote','native selected tooltip '+id);
+    }
+    const before=hasSvg();el('cu-link').click();ok(clicks===(mode==='dark'?1:2),'native event intact '+mode);
+    d.querySelector('.shown-comment').style.display='none';d.querySelector('.hidden-comment').style.display='block';el('hidden-holder').append(el('vote'));await sleep(w);
+    ok(hasSvg()===before&&el('vote').parentElement===el('hidden-holder'),'one vote frame moved '+mode);geo('cu');geo('cd');
+    ok(cs(svg('cu')).color===pos&&cs(svg('cd')).color===neg,'moved state maintained '+mode);
+    el('shown-holder').append(el('vote'));d.querySelector('.hidden-comment').style.display='none';d.querySelector('.shown-comment').style.display='block';await sleep(w);
+    ok(hasSvg()===before&&el('vote').parentElement===el('shown-holder'),'one frame restored '+mode);geo('cu');geo('cd');
+    el('vote').setAttribute('myvotedirection','0');setState('cu','comment-voteup-blue.png',false);setState('cd','comment-votedown-blue.png',false);setState('tu','voteup-gray.png',false);setState('td','votedown-gray.png',false);await sleep(w);
+    link.setAttribute('aria-disabled','true');ok(cs(svg('cu')).opacity==='0.35','disabled opacity '+mode);link.removeAttribute('aria-disabled');
+    ok(hasSvg()===before,'no duplicate state swaps '+mode);
+    ok(el('comment-99').getAttribute('href')==='#comment-99'&&el('reply').textContent==='Reply','text anchors untouched '+mode);
+    ok(svg('diag').hasAttribute('data-fx-icon-hidden'),'diagnostics hidden '+mode+width);
+    el('diag').style.display='inline-block';await sleep(w);geo('diag');
+    ok(!svg('diag').hasAttribute('data-fx-icon-hidden')&&cs(svg('diag')).color===waitingColor(),'visible diagnostics warning '+mode+width+' '+svg('diag').dataset.fxIcon+' hidden='+svg('diag').hasAttribute('data-fx-icon-hidden')+' color='+cs(svg('diag')).color+' native='+cs(el('diag')).display+' rect='+rect(el('diag')).width);
+    const oldDiag=el('diag'), replacement=oldDiag.cloneNode();replacement.id='diag';oldDiag.replaceWith(replacement);await sleep(w);
+    ok(hasSvg()===before&&el('diag')===replacement&&!oldDiag.isConnected,'rejudge clone no stale icon '+mode+width);geo('diag');
+    el('diag').style.display='none';await sleep(w);
+    ok(svg('diag').hasAttribute('data-fx-icon-hidden'),'diagnostics reset hidden '+mode+width);
+    const catalog=el('catalog');catalog.classList.remove('icon-collapse');catalog.classList.add('icon-expand');await sleep(w);kind('catalog','expand','native catalog state');geo('catalog');
+    catalog.classList.remove('icon-expand');catalog.classList.add('icon-collapse');await sleep(w);kind('catalog','collapse','native catalog state restored');
+    ok(root.scrollWidth<=root.clientWidth+2,'no horizontal overflow '+mode+' '+width);
+  }
+  // Scope depends on the native route. A fresh gym level star is deliberately
+  // recognized only in the actual gym table cell, not a random same-name image.
+  apply('dark','/gyms');await sleep(w);
+  d.querySelector('#pageContent').insertAdjacentHTML('beforeend','<div class="datatable"><table><tr><td class="right"><div title="Level">'+img('gymstar','star_yellow_16.png',16,'icons')+'</div></td></tr></table></div>'+img('wrongstar','star_yellow_16.png',16,'icons'));
+  await sleep(w);kind('gymstar','contest-level-star','gym level');geo('gymstar');
+  ok(!el('wrongstar').classList.contains('fx-ui-native')&&cs(svg('gymstar')).color===waitingColor(),'gym scoped gold, outside unchanged '+width);
+  // A native shell replacement while the same document remains live must
+  // release the detached observer and bind exactly one watcher to the new shell.
+  const detached=el('body'), oldWatcher=state.watcher;
+  const fresh=d.createElement('div');fresh.id='body';fresh.innerHTML=shellMarkup;
+  detached.replaceWith(fresh);await sleep(w);
+  ok(state.shell===fresh&&state.watcher!==oldWatcher&&detached.querySelectorAll('.fx-ui-svg,.fx-search-svg,.fx-ui-native').length===0,'shell replacement clears old watcher '+width);
+  const newWatcher=state.watcher;apply('dark','/blog/entry/1');await sleep(w);
+  ok(root[key]===state&&state.watcher===newWatcher&&d.querySelectorAll('.cr-brand').length===1&&d.querySelectorAll('.fx-bell-icon').length===1,'replacement commit idempotent and header reduced '+width);
+  kind('tu','topic-vote-up','replacement body');geo('tu');
+  state.watcher.clear();state.observer.disconnect();delete root.dataset.fluxTheme;
+  ok(hasSvg()===0,'clear removes decorations '+width);
+  for(const id of Object.keys(ids))ok(!el(id).classList.contains('fx-ui-native'),'original mode '+id);
+  ok(cs(el('tu')).opacity==='0.5'&&cs(el('cu')).opacity==='0.35','native opacity restored');
+  frame.remove();
+ }
+ out.textContent='PASS '+n;
+};
+go().catch(e=>{out.textContent='FAIL '+e.message});
+</script>

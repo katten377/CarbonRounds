@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8"><title>Native rating caption fixture</title>
+<style>
+html{font-size:10px}body{margin:0;font:14px Arial,sans-serif}
+#body{width:100%;margin:0}.datatable{width:100%;overflow-x:auto;border:1px solid #ccc;box-sizing:border-box;margin-bottom:12px}
+.datatable table{width:100%;border-collapse:collapse}.datatable th,.datatable td{padding:4px;border:1px solid #ccc}
+.datatable > div.lt{display:none}
+.datatable img.closed{display:inline;width:16px;height:16px;cursor:pointer}
+</style>
+<script>const themeCSS=CSS_LITERAL, viewport=WIDTH_LITERAL;
+const locationMock=new URL('https://codeforces.com/ratings');
+const forPage=(location,document)=>THEME_LITERAL;
+const skin=forPage(locationMock,document);</script>
+<div id="body" data-fx-shell="on"><div id="page"><div id="content"><div id="pageContent">
+  <div class="datatable ratingsDatatable" id="rating">
+    <div class="lt"></div>
+    <div style="padding:4px 0 0 6px;font-size:1.4rem;position:relative;">Рейтинг:&nbsp;пользователи,&nbsp;участвовавшие&nbsp;в&nbsp;последних&nbsp;соревнованиях&nbsp;за&nbsp;шесть&nbsp;месяцев<div style="position:absolute;right:0.25em;top:0.35em;"><img class="closed" title="Поиск" alt="Поиск" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></div>
+    <div><table><thead><tr><th>№</th><th>Кто</th><th>Рейтинг</th></tr></thead><tbody><tr><td>1</td><td>Sample</td><td>1200</td></tr></tbody></table></div>
+  </div>
+  <div class="datatable" id="unrelated">
+    <div class="lt"></div>
+    <div style="padding:4px 0 0 6px;font-size:1.4rem;position:relative;">Другая таблица: длинный исходный заголовок, который не относится к рейтингу<div style="position:absolute;right:0.25em;top:0.35em;"><img class="closed" title="Поиск" alt="Поиск" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></div>
+    <div><table><tbody><tr><td>Unrelated</td></tr></tbody></table></div>
+  </div>
+</div></div></div></div>
+<output>WAIT</output>
+<script>
+(()=>{
+ const root=document.documentElement,q=s=>document.querySelector(s),out=q('output'),image=q('#rating img.closed'),header=image.parentElement.parentElement,unrelated=q('#unrelated img.closed').parentElement.parentElement;
+ let count=0,clicks=0;image.addEventListener('click',()=>clicks++);
+ const assert=(test,msg)=>{if(!test)throw Error(msg);count++};
+ const geometry=()=>{
+   const r=image.getBoundingClientRect(),rects=[];
+   for(const n of header.childNodes){if(n.nodeType!==3||!n.textContent.trim())continue;const range=document.createRange();range.selectNodeContents(n);rects.push(...range.getClientRects());}
+   const overlaps=rects.some(t=>t.right>r.left&&t.left<r.right&&t.bottom>r.top&&t.top<r.bottom);
+   return {overlaps,fit:header.scrollWidth<=header.clientWidth+1,rects:rects.length,pad:getComputedStyle(header).paddingInlineEnd};
+ };
+ const nativeText=header.firstChild.textContent,nativeStyle=header.getAttribute('style');
+ const testClick=()=>{
+   const r=image.getBoundingClientRect();
+   const target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+   assert(target===image,'search still receives pointer');
+   const old=clicks;target.dispatchEvent(new MouseEvent('click',{bubbles:true}));assert(clicks===old+1,'native search handler untouched');
+   assert(image.title==='Поиск'&&image.alt==='Поиск'&&Math.round(r.width)===16&&Math.round(r.height)===16,'native title, alt, slot retained');
+ };
+ try {
+  assert(innerWidth===viewport,'actual viewport');
+  const native=geometry(),otherNative=getComputedStyle(unrelated).paddingInlineEnd;
+  assert(native.pad==='0px','native caption end padding');
+  if(viewport<=392)assert(native.overlaps&&!native.fit,'fixture actually reproduces clipped native one-line title');
+  else assert(!native.overlaps&&native.fit,'larger native caption already fits');
+  for(const mode of ['dark','light']){
+   skin(themeCSS,mode,'amber');
+   const themed=geometry();
+   if(viewport<=960){
+    assert(themed.pad==='26px','mobile title reserves search area');
+    assert(!themed.overlaps&&themed.fit,'mobile title wraps without search overlap or horizontal overflow');
+    assert(viewport>392||themed.rects>1,'long mobile title wraps');
+   }else{
+    assert(themed.pad===native.pad,'desktop native title padding');
+    assert(!themed.overlaps&&themed.fit,'desktop title remains readable');
+    assert(themed.rects===native.rects,'desktop heading line count unchanged');
+   }
+   assert(getComputedStyle(unrelated).paddingInlineEnd===otherNative,'unrelated datatable unaffected');
+   assert(header.firstChild.textContent===nativeText&&header.getAttribute('style')===nativeStyle,'native title and inline style unchanged');
+   testClick();
+  }
+  delete root.dataset.fluxTheme;
+  const off=geometry();
+  assert(off.pad===native.pad&&off.overlaps===native.overlaps&&off.fit===native.fit&&off.rects===native.rects,'off native caption restored');
+  assert(header.firstChild.textContent===nativeText&&header.getAttribute('style')===nativeStyle,'off native markup untouched');
+  testClick();
+  out.textContent='PASS '+count;
+ }catch(e){out.textContent='FAIL '+e.message;}
+})();
+</script>

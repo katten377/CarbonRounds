@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<output>WAIT</output><script>
+const forPage=(location,document)=>THEME_SCRIPT;
+const css=CSS_LITERAL, out=document.querySelector('output'); let n=0;
+const ok=(b,msg)=>{if(!b)throw Error(msg);n++};
+const native=`html{font-size:10px}body{margin:0}#body{margin:0 10px}
+._children{margin:0;padding:0;list-style:none}._children li{padding-left:5rem}
+._name{color:#3b5998;font-weight:bold;font-size:1.4rem;padding:1rem;vertical-align:top;position:relative}
+._name small{display:block;color:#888;font-size:1.2rem;font-weight:normal}
+._name i[class^="icon-"]{display:inline-block;color:#888;font-size:1.8rem;margin-right:.5rem;vertical-align:top;width:1em;height:1em}
+._catalogBlogEntry > ._name{font-size:1.2rem;color:black}._catalogBlogEntry ._name i[class^="icon-"]{color:black!important}
+._nameBody{display:inline-block;max-width:calc(100% - 18rem)}
+._actions{width:15rem;float:right;text-align:right}._actions a{text-decoration:none;opacity:.6}`;
+const markup=`<div id="body"><div id="header"><a href="/"><img alt="Codeforces" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%2260%22%3E%3C/svg%3E"></a><div class="lang-chooser"><a href="/enter">Enter</a></div></div><div id="pageContent"><div class="_CatalogViewFrame_catalog">
+<div class="_catalogNode"><div class="_catalogFolder"><div class="_name"><i class="icon-folder-open-alt"></i>
+<div class="_nameBody"><span class="_nameContent">General Advice</span></div></div><ul class="_children"><li><div class="_catalogNode">
+<div class="_catalogFolder"><div class="_name"><i class="icon-folder-open-alt"></i><div class="_nameBody"><span class="_nameContent">How to come up with solutions?</span></div></div>
+<ul class="_children"><li id="leaf"><div class="_catalogNode"><div class="_catalogBlogEntry"><div class="_name"><i class="icon-file-text-alt"></i>
+<div class="_nameBody" id="article"><a href="#article"><span class="_nameContent">How to read problem statements</span></a> тАУ <a class="rated-user user-cyan" href="#author">Synthetic author</a> тАУ 8 years ago
+<small>Collection of problems with solutions, with an emphasis on reading the problem statement</small></div></div></div></div></li>
+<li id="admin"><div class="_catalogNode"><div class="_catalogBlogEntry"><div class="_name"><i class="icon-file-text-alt"></i>
+<div class="_nameBody" id="adminBody"><a href="#entry">Managed article with controls</a></div>
+<div class="_actions" id="actions"><a href="#edit" id="edit" title="Edit">Edit</a></div></div></div></div></li>
+</ul></div></div></li></ul></div></div></div></div></div>`;
+try{
+for(const width of [320,360,390,480,600,700,701,960,1440]){
+const frame=document.createElement('iframe');frame.width=width;frame.height=700;frame.style.border='0';document.body.append(frame);const d=frame.contentDocument,w=frame.contentWindow;
+d.head.innerHTML='<base href="https://codeforces.com/"><style>'+native+'</style>';d.body.innerHTML=markup;const url=new URL('https://codeforces.com/catalog?locale=en');
+const root=d.documentElement,leaf=d.querySelector('#leaf'),article=d.querySelector('#article'),admin=d.querySelector('#adminBody'),actions=d.querySelector('#actions'),edit=d.querySelector('#edit');
+const measure=()=>({indent:parseFloat(w.getComputedStyle(leaf).paddingLeft),max:w.getComputedStyle(article).maxWidth,bodyWidth:article.getBoundingClientRect().width,adminMax:w.getComputedStyle(admin).maxWidth,actionsWidth:actions.getBoundingClientRect().width,actionFloat:w.getComputedStyle(actions).float});
+const before=measure();ok(before.indent===50&&before.max==='calc(100% - 180px)','unthemed native catalog fixture');
+for(const theme of ['dark','light'])for(const accent of ['amber','mist','steel','brick','mint']){
+forPage(url,d)(css,theme,accent);
+ok(root.dataset.fluxTheme===theme, 'actual injected theme');
+ok(d.querySelectorAll('#carbon-rounds-css').length===1,'single injected stylesheet');
+ok(d.querySelectorAll('.cr-brand').length===1&&d.querySelector('.cr-brand').textContent==='Codeforces','reduced header retained');
+ok(!d.querySelector('.fx-prep,.cc-prep'),'no motivation art injected');
+const a=measure();
+if(width<=700){
+ok(a.indent>=10&&a.indent<=18,`${width} ${theme} mobile indent ${a.indent}`);
+ok(a.bodyWidth>=Math.min(width-135,350),`${width} ${theme} body width ${a.bodyWidth}`);
+ok(a.max==='calc(100% - 34px)',`${width} ${theme} mobile max ${a.max}`);
+}else{
+ok(a.indent===before.indent,`${width} ${theme} desktop indent changed`);
+ok(a.max===before.max,`${width} ${theme} desktop max changed`);
+ok(a.adminMax===before.adminMax,`${width} ${theme} desktop controls reserve changed`);
+}
+ok(a.adminMax===before.adminMax,`${width} ${theme} management reserved column changed`);
+ok(a.actionsWidth===before.actionsWidth&&a.actionFloat==='right',`${width} ${theme} management control geometry changed`);
+ok(edit.getAttribute('href')==='#edit'&&edit.title==='Edit',`${width} ${theme} native control changed`);
+let clicked=0;edit.onclick=e=>{e.preventDefault();clicked++};edit.click();ok(clicked===1,`${width} ${theme} action not clickable`);
+ok(article.closest('._catalogBlogEntry')!==null&&leaf.querySelector('#article')===article,'native hierarchy and article identity retained');
+}
+}
+out.textContent='PASS '+n;
+}catch(error){out.textContent='FAIL '+error.message}
+</script>

@@ -662,14 +662,10 @@
     display:flex!important;align-items:center!important;justify-content:flex-end;column-gap:6px;
   }
   & #header .fx-header-tools > a{display:inline-flex;align-items:center}
-  & .fx-ui-native{
-    width:16px!important;height:16px!important;opacity:0!important;
-    box-sizing:border-box!important;vertical-align:middle!important;
-    padding:0!important;border:0!important;
-  }
+  & .fx-ui-native{opacity:0!important}
   & .fx-ui-svg{
-    display:inline-block;position:relative;box-sizing:border-box;width:16px;height:16px;vertical-align:middle;
-    margin-inline-start:-16px;pointer-events:none;color:var(--quiet);flex:none;
+    display:block;position:absolute;inset:auto;box-sizing:border-box;margin:0!important;
+    padding:0!important;border:0!important;pointer-events:none!important;color:var(--quiet);flex:none;
   }
   & .fx-ui-svg[data-fx-icon-hidden]{display:none!important}
   & .fx-ui-svg[data-fx-icon=star-on]{color:var(--action-ink)}
@@ -1214,4 +1210,510 @@
 :root[data-flux-theme] td.status-verdict-cell[waiting="true"][data-cc-api-progress]::after{
   content:attr(data-cc-api-progress);display:block;font-size:.72em;line-height:1.25;
   color:var(--quiet);white-space:normal;overflow-wrap:anywhere;pointer-events:none;
+}
+
+/* Native Codeforces editor controls: crisp vector masks in existing slots.
+   No editor DOM, event handlers, titles, native state, or authored content are changed.
+   Native separators, unknown commands, and Codeforces tags (original brand stripes) remain native. */
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li:is(.bold,.italic,.underline,.strikeThrough,.highlight,.justifyLeft,.justifyCenter,.justifyRight,.justifyFull,.indent,.outdent,.subscript,.superscript,.undo,.redo,.insertOrderedList,.insertUnorderedList,.insertHorizontalRule,.h1,.h2,.h3,.h4,.h5,.h6,.paragraph,.colorpicker,.fullscreen,.cut,.copy,.paste,.insertTable,.increaseFontSize,.decreaseFontSize,.createLink,.insertImage,.html,.pasteAsText,.removeFormat) {
+  position:relative; background-image:none!important;
+}
+
+:root[data-flux-theme=dark] div.wysiwyg ul.toolbar li:is(.bold,.italic,.underline,.strikeThrough,.highlight,.justifyLeft,.justifyCenter,.justifyRight,.justifyFull,.indent,.outdent,.subscript,.superscript,.undo,.redo,.insertOrderedList,.insertUnorderedList,.insertHorizontalRule,.h1,.h2,.h3,.h4,.h5,.h6,.paragraph,.colorpicker,.fullscreen,.cut,.copy,.paste,.insertTable,.increaseFontSize,.decreaseFontSize,.createLink,.insertImage,.html,.pasteAsText,.removeFormat) {filter:none!important;}
+
+:root[data-flux-theme=dark] div.wysiwyg ul.toolbar li:is(.bold,.italic,.underline,.strikeThrough,.highlight,.justifyLeft,.justifyCenter,.justifyRight,.justifyFull,.indent,.outdent,.subscript,.superscript,.undo,.redo,.insertOrderedList,.insertUnorderedList,.insertHorizontalRule,.h1,.h2,.h3,.h4,.h5,.h6,.paragraph,.colorpicker,.fullscreen,.cut,.copy,.paste,.insertTable,.increaseFontSize,.decreaseFontSize,.createLink,.insertImage,.html,.pasteAsText,.removeFormat).active {background-color:var(--selected)!important;}
+
+:root[data-flux-theme=dark] div.wysiwyg ul.toolbar li:is(.bold,.italic,.underline,.strikeThrough,.highlight,.justifyLeft,.justifyCenter,.justifyRight,.justifyFull,.indent,.outdent,.subscript,.superscript,.undo,.redo,.insertOrderedList,.insertUnorderedList,.insertHorizontalRule,.h1,.h2,.h3,.h4,.h5,.h6,.paragraph,.colorpicker,.fullscreen,.cut,.copy,.paste,.insertTable,.increaseFontSize,.decreaseFontSize,.createLink,.insertImage,.html,.pasteAsText,.removeFormat).active::before {color:var(--action-ink);}
+
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader :is(.markItUpButton1,.markItUpButton2,.markItUpButton3,.markItUpButton4,.markItUpButton5,.markItUpButton6,.markItUpButton7) a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader :is(.markItUpButton1,.markItUpButton2,.markItUpButton3,.markItUpButton4,.markItUpButton5,.markItUpButton6,.markItUpButton7,.markItUpButton8,.markItUpButton9,.markItUpButton10,.markItUpButton11) a,
+:root[data-flux-theme] .markItUp .markItUpHeader .preview a {
+  position:relative; background-image:none!important;
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li:is(.bold,.italic,.underline,.strikeThrough,.highlight,.justifyLeft,.justifyCenter,.justifyRight,.justifyFull,.indent,.outdent,.subscript,.superscript,.undo,.redo,.insertOrderedList,.insertUnorderedList,.insertHorizontalRule,.h1,.h2,.h3,.h4,.h5,.h6,.paragraph,.colorpicker,.fullscreen,.cut,.copy,.paste,.insertTable,.increaseFontSize,.decreaseFontSize,.createLink,.insertImage,.html,.pasteAsText,.removeFormat)::before,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader :is(.markItUpButton1,.markItUpButton2,.markItUpButton3,.markItUpButton4,.markItUpButton5,.markItUpButton6,.markItUpButton7) a::before,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader :is(.markItUpButton1,.markItUpButton2,.markItUpButton3,.markItUpButton4,.markItUpButton5,.markItUpButton6,.markItUpButton7,.markItUpButton8,.markItUpButton9,.markItUpButton10,.markItUpButton11) a::before,
+:root[data-flux-theme] .markItUp .markItUpHeader .preview a::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  color:var(--text); background-color:currentColor;
+  -webkit-mask:var(--fx-editor-icon) center / 16px 16px no-repeat;
+  mask:var(--fx-editor-icon) center / 16px 16px no-repeat;
+}
+
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader :is(.markItUpButton1,.markItUpButton2,.markItUpButton3,.markItUpButton4,.markItUpButton5,.markItUpButton6,.markItUpButton7) ul a::before,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader :is(.markItUpButton1,.markItUpButton2,.markItUpButton3,.markItUpButton4,.markItUpButton5,.markItUpButton6,.markItUpButton7,.markItUpButton8,.markItUpButton9,.markItUpButton10,.markItUpButton11) ul a::before {
+  color:inherit; -webkit-mask-position:2px center; mask-position:2px center;
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.bold,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader .markItUpButton1 a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton5 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203.5h5.2a3.2%203.2%200%200%201%200%206.4H5m0-6.4v13h6a3.3%203.3%200%200%200%200-6.6H5%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.italic,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader .markItUpButton2 a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton6 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%203.5h7M5%2016.5h7M12%203.5%208%2016.5%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.underline {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%203.5v7a5%205%200%200%200%2010%200v-7M3.5%2017h13%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.strikeThrough {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M15%205.2c-1-2-3-2.7-5-2.7-3%200-5%201.4-5%203.6%200%202.4%202.3%203.3%205.2%204M10%2010c3%20.7%205%201.5%205%203.8%200%202.4-2.3%203.7-5%203.7-2%200-4-.8-5.3-2.5M2.5%2010h15%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.highlight {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2013%2013.5%203.5%2017%207%207.5%2016.5H4zM10.5%206.5%2014%2010M3%2018h14%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.justifyLeft {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h14M3%208h9M3%2012h14M3%2016h9%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.justifyCenter {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h14M5.5%208h9M3%2012h14M5.5%2016h9%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.justifyRight {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h14M8%208h9M3%2012h14M8%2016h9%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.justifyFull {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h14M3%208h14M3%2012h14M3%2016h14%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.indent {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h14M8%208h9M8%2012h9M3%2016h14M3%207l4%204-4%204%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.outdent {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h14M8%208h9M8%2012h9M3%2016h14M7%207l-4%204%204%204%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.subscript {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%205l7%2010M10%205%203%2015M12%2012c.5-2%204-2%204%200%200%201.2-1.6%202.3-4%204h4%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.superscript {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207l7%2010M10%207%203%2017M12%203c.5-2%204-2%204%200%200%201.2-1.6%202.3-4%204h4%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.undo {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%204%203%208.5%207.5%2013M3%208.5h8a5%205%200%200%201%205%205v2%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.redo {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12.5%204%2017%208.5%2012.5%2013M17%208.5H9a5%205%200%200%200-5%205v2%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.insertOrderedList,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader .markItUpButton4 a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton8 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2.5%203.5h1.7v4M2.5%207.5h3M2.4%2012.3c.5-1.5%203-1.5%203%200%200%201-1%201.7-3%203.2h3M8%205h9M8%2014h9%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.insertUnorderedList,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader .markItUpButton3 a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton7 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%205h.3M3%2010h.3M3%2015h.3M7%205h10M7%2010h10M7%2015h10%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.insertHorizontalRule {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2010h14%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.h1,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton1 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v12M10%204v12M3%2010h7M13%208l2-2v10%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.h2,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton2 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v12M10%204v12M3%2010h7M12%208c0-2.5%205-2.7%205%200%200%202-2.5%203.5-5%206h5%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.h3,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton3 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v12M10%204v12M3%2010h7M12%207c1-1%205-1.4%205%201s-2%202-3%202c1%200%203%200%203%202.5s-4%202.7-5%201.5%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.h4,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton4 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v12M10%204v12M3%2010h7M16%2015V6l-4%206h6%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.h5 {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v12M10%204v12M3%2010h7M17%206h-5v4c2-1%205%200%205%202.5s-3%203-5%202%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.h6 {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204v12M10%204v12M3%2010h7M17%206c-4-1-5%203-5%206%200%204%205%204%205%20.5%200-2.5-3-3-5-1%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.paragraph {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M16%204h-7a4%204%200%201%200%200%208h2M11%204v13M15%204v13%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.colorpicker {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%202.5s-5%206-5%209.5a5%205%200%200%200%2010%200c0-3.5-5-9.5-5-9.5Z%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.fullscreen {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207V3h4m6%200h4v4m0%206v4h-4m-6%200H3v-4%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.cut {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%2011a2.5%202.5%200%201%200-4%203%202.5%202.5%200%200%200%204-3Zm0-3a2.5%202.5%200%201%201-4-3%202.5%202.5%200%200%201%204%203Zm1-3%2010%2011M7%2015%2017%204%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.copy {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%207h10v10H7zM13%205V3H3v10h2%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.paste {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%204H4v13h12V4h-2M7%203h6v4H7zM7%2010h6M7%2013h6%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.insertTable {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%203h14v14H3zM3%208h14M3%2012h14M8%203v14M12%203v14%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.increaseFontSize {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2016%207%204l5%2012M4%2011h6M13%206h5M15.5%203.5v5%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.decreaseFontSize {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2016%207%204l5%2012M4%2011h6M13%206h5%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.createLink,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader .markItUpButton6 a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton10 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%207l2-2a3.5%203.5%200%200%201%205%205l-2%202M12%2013l-2%202a3.5%203.5%200%200%201-5-5l2-2M7.5%2012.5l5-5%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.insertImage,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader .markItUpButton5 a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton9 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%203h14v14H3zM5%2015l4-5%203%203%202-3%201%205M13%207h.2%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.html,
+:root[data-flux-theme] .miu-comment .markItUp .markItUpHeader .markItUpButton7 a,
+:root[data-flux-theme] .miu-complete .markItUp .markItUpHeader .markItUpButton11 a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m7%205-5%205%205%205m6-10%205%205-5%205M11.5%203%208.5%2017%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.pasteAsText {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%204H4v13h12V4h-2M7%203h6v4H7zM7%2010h6m-3%200v4%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] div.wysiwyg ul.toolbar li.removeFormat {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%2011%208-8%206%206-8%208H5zM7%207l6%206M2%2017h16%22/%3E%3C/svg%3E");
+}
+
+:root[data-flux-theme] .markItUp .markItUpHeader .preview a {
+  --fx-editor-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2.5%2010s2.7-5%207.5-5%207.5%205%207.5%205-2.7%205-7.5%205-7.5-5-7.5-5Zm10%200a2.5%202.5%200%201%201-5%200%202.5%202.5%200%200%201%205%200Z%22/%3E%3C/svg%3E");
+}
+
+/* Native dropdowns retain their original anchors, labels and hover behavior. */
+
+:root[data-flux-theme] .markItUp .markItUpHeader ul .markItUpDropMenu {background-image:none!important;}
+
+:root[data-flux-theme] .markItUp .markItUpHeader ul .markItUpDropMenu::after {
+  content:""; position:absolute; width:8px; height:8px; inset-inline-end:-5px;
+  top:50%; transform:translateY(-50%); pointer-events:none; color:var(--text); background-color:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207.5l5%205%205-5%22/%3E%3C/svg%3E") center / contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207.5l5%205%205-5%22/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+:root[data-flux-theme] .markItUp .markItUpHeader ul ul .markItUpDropMenu::after {
+  inset-inline-end:2px; color:inherit;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%205l5%205-5%205%22/%3E%3C/svg%3E") center / contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%205l5%205-5%205%22/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+:root[data-flux-theme] .markItUp .markItUpResizeHandle {position:relative; background-image:none!important;}
+
+:root[data-flux-theme] .markItUp .markItUpResizeHandle::before {
+  content:""; position:absolute; inset:0; pointer-events:none; color:var(--quiet); background-color:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h12M4%2013h12%22/%3E%3C/svg%3E") center / 22px 5px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h12M4%2013h12%22/%3E%3C/svg%3E") center / 22px 5px no-repeat;
+}
+
+/* Facebox lives outside #body. Keep the native clickable anchor and IMG slot. */
+
+:root[data-flux-theme] #facebox a.close > img.close_image[src*="/facebox/closelabel.png"] {opacity:0!important;}
+
+:root[data-flux-theme] #facebox a.close:has(> img.close_image[src*="/facebox/closelabel.png"])::after {
+  content:""; position:absolute; inset:0; pointer-events:none; color:var(--quiet); background-color:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204l12%2012M16%204%204%2016%22/%3E%3C/svg%3E") center / 8px 8px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204l12%2012M16%204%204%2016%22/%3E%3C/svg%3E") center / 8px 8px no-repeat;
+}
+
+:root[data-flux-theme] #facebox a.close:is(:hover,:focus-visible):has(> img.close_image[src*="/facebox/closelabel.png"])::after {color:var(--text);}
+
+/* Native spoiler indicator is a generated pseudo-element, not an authored image. */
+
+:root[data-flux-theme] .spoiler::before {
+  background-image:none!important; color:var(--quiet); background-color:currentColor!important;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%205l5%205-5%205%22/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%205l5%205-5%205%22/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+:root[data-flux-theme] .spoiler.spoiler-open::before {
+  -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207.5l5%205%205-5%22/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%207.5l5%205%205-5%22/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+}
+
+/* Native Markdown popup uses a white menu and pale theme ink; scope dark contrast to its controls. */
+
+:root[data-flux-theme=dark] .markItUp .markItUpHeader ul ul {background-color:var(--paper)!important;border-color:var(--stroke)!important;}
+
+:root[data-flux-theme=dark] .markItUp .markItUpHeader ul ul li {border-color:var(--stroke)!important;}
+
+:root[data-flux-theme=dark] .markItUp .markItUpHeader ul ul .markItUpDropMenu {background-color:var(--paper)!important;}
+
+:root[data-flux-theme=dark] .markItUp .markItUpHeader ul ul a:any-link {color:var(--text)!important;}
+
+:root[data-flux-theme=dark] .markItUp .markItUpHeader ul ul a:is(:hover,:focus-visible) {background-color:var(--hover)!important;color:var(--text)!important;}
+
+/* End native editor vector controls. */
+
+
+/* Preserve native global control geometry, hover/visibility and state. */
+@supports (mask-size: contain) {
+  :root[data-flux-theme] body > div.button-up > i.icon-circle-arrow-up:not(.fx-ui-native) { position:relative; }
+  :root[data-flux-theme] body > div.button-up > i.icon-circle-arrow-up:not(.fx-ui-native)::before,
+  :root[data-flux-theme] #body > div.side-bell > span.icon-stack > i.icon-circle.icon-stack-base:not(.fx-ui-native)::before,
+  :root[data-flux-theme] #body > div.side-bell > span.icon-stack > i.icon-bell-alt.icon-light:not(.fx-ui-native)::before { opacity:0!important; }
+  :root[data-flux-theme] body > div.button-up > i.icon-circle-arrow-up:not(.fx-ui-native)::after {
+    content:""; position:absolute; inset:0; pointer-events:none; background-color:var(--quiet);
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='8'/%3E%3Cpath d='M6 10l4-4 4 4M10 6v8'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  :root[data-flux-theme] #body > div.side-bell > span.icon-stack > i.icon-circle.icon-stack-base:not(.fx-ui-native)::after,
+  :root[data-flux-theme] #body > div.side-bell > span.icon-stack > i.icon-bell-alt.icon-light:not(.fx-ui-native)::after {
+    content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:1em; height:1em; pointer-events:none;
+  }
+  :root[data-flux-theme] #body > div.side-bell > span.icon-stack > i.icon-circle.icon-stack-base:not(.fx-ui-native)::after {
+    background-color:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8.5'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  :root[data-flux-theme] #body > div.side-bell > span.icon-stack > i.icon-bell-alt.icon-light:not(.fx-ui-native)::after {
+    width:1.15em;height:1.15em;background-color:#191b1e;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 14.5h14c-1.6-1.5-2.3-3-2.3-5.5V8a4.7 4.7 0 0 0-9.4 0v1c0 2.5-.7 4-2.3 5.5ZM8.1 16.3a2 2 0 0 0 3.8 0M10 3V1.8'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+}
+
+/* Public search result ordinal: the site's fixed blue fails dark contrast. */
+:root[data-flux-theme=dark] #pageContent.content-with-sidebar > div.roundbox:has(> .topic) > div:first-child:not([class]):not([id])[style*="font-size:2em" i][style*="color:#3B5998" i][style*="float:right" i] {
+  color:var(--quiet)!important;
+}
+/* End CarbonRounds global controls port. */
+
+
+/* Mobile catalog: do not reserve the desktop management control column when
+   it is absent. Keep nested topics distinct without consuming 50px per level. */
+@media(max-width:700px){
+  :root[data-flux-theme] #pageContent ._CatalogViewFrame_catalog ._children > li{
+    padding-left:clamp(10px,3vw,18px)!important;
+  }
+  :root[data-flux-theme] #pageContent ._CatalogViewFrame_catalog ._name:not(:has(> ._actions)) > ._nameBody{
+    max-width:calc(100% - 34px)!important;min-width:0;
+  }
+}
+
+/* Contest rating changes use the same fixed-minimum native pagination as
+   standings, but their table has no .standings class. Preserve the 400px
+   desktop minimum and let narrow pages wrap only at native range links. */
+:root[data-flux-theme] :is(#pageContent,#content) > .custom-links-pagination:has(a[href*="/ratings/page/"]),
+:root[data-flux-theme] :is(#pageContent,#content):has(> .second-level-menu li:is(.selectedLava,.selected,.current) > a[href*="/ratings"]) > .custom-links-pagination{
+  box-sizing:border-box;min-width:min(400px,100%)!important;max-width:100%!important;
+}
+:root[data-flux-theme] :is(#pageContent,#content) > .custom-links-pagination .page-index.active{
+  color:var(--accent)!important;
+}
+/* Only the native delta column of the selected Rating Changes page:
+   preserve every rank color in the adjacent old/new rating column. */
+:root[data-flux-theme] :is(#pageContent,#content):has(> .second-level-menu li:is(.selectedLava,.selected,.current) > a[href*="/ratings"]) > .datatable td:nth-child(4) > span:is([style*="color:green" i],[style*="color: green" i]){
+  color:var(--positive)!important;
+}
+:root[data-flux-theme] :is(#pageContent,#content):has(> .second-level-menu li:is(.selectedLava,.selected,.current) > a[href*="/ratings"]) > .datatable td:nth-child(4) > span:is([style*="color:red" i],[style*="color: red" i]){
+  color:var(--negative)!important;
+}
+
+
+/* Native language badges only: retain their original image slots/labels, not
+   country flags in standings or flags intentionally embedded in article prose. */
+:root[data-flux-theme]{
+  --fx-flag-en:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2060%2030%22%3E%3Cdefs%3E%3CclipPath%20id%3D%22flag%22%3E%3Cpath%20d%3D%22M0%200h60v30H0z%22%2F%3E%3C%2FclipPath%3E%3CclipPath%20id%3D%22offset%22%3E%3Cpath%20d%3D%22M30%2015h30v15z%20M30%2015v15H0z%20M30%2015H0V0z%20M30%2015V0h30z%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Cg%20clip-path%3D%22url%28%23flag%29%22%3E%3Cpath%20fill%3D%22%23244276%22%20d%3D%22M0%200h60v30H0z%22%2F%3E%3Cpath%20stroke%3D%22%23eeeef0%22%20stroke-width%3D%226%22%20d%3D%22M0%200L60%2030%20M60%200L0%2030%22%2F%3E%3Cpath%20clip-path%3D%22url%28%23offset%29%22%20stroke%3D%22%23cd4552%22%20stroke-width%3D%224%22%20d%3D%22M0%200L60%2030%20M60%200L0%2030%22%2F%3E%3Cpath%20stroke%3D%22%23eeeef0%22%20stroke-width%3D%2210%22%20d%3D%22M30%200v30%20M0%2015h60%22%2F%3E%3Cpath%20stroke%3D%22%23cd4552%22%20stroke-width%3D%226%22%20d%3D%22M30%200v30%20M0%2015h60%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  & #header .lang-chooser img:is([src*="/images/flags/"][src$="/gb.png" i],[src*="/images/flags/"][src$="/ru.png" i]){
+    object-fit:contain;object-position:center;
+  }
+  & .topic > .info > img:not(.ttypography *):is([src*="/images/flags/24/"][src$="/gb.png" i],[src*="/images/flags/24/"][src$="/ru.png" i]){
+    box-sizing:border-box;width:24px!important;height:24px!important;padding:4px 1px!important;
+    object-fit:contain;object-position:center;
+  }
+  & .topic > .info > img:not(.ttypography *)[src*="/images/flags/24/"][src$="/gb.png" i]{content:var(--fx-flag-en)}
+  & .topic > .info > img:not(.ttypography *)[src*="/images/flags/24/"][src$="/ru.png" i]{content:var(--fx-flag-ru)}
+}
+
+
+/* Native topic metadata may wrap into two rows on mobile. Let its existing
+   floats determine the height so author/date/comments remain visible. */
+@media (max-width:700px){
+  :root[data-flux-theme] .topic > .roundbox.meta{
+    height:auto!important;min-height:35px;
+  }
+}
+
+/* The catalog's action buttons are siblings of the catalog tree itself. Match
+   both the native glyph and its non-interactive outline replacement. */
+:root[data-flux-theme] ._CatalogViewFrame_title_actions i._CatalogViewFrame_catalog-action-icon:is(.icon-collapse,.icon-expand),
+:root[data-flux-theme] ._CatalogViewFrame_title_actions i._CatalogViewFrame_catalog-action-icon:is(.icon-collapse,.icon-expand) + svg.fx-ui-svg:is([data-fx-icon=collapse],[data-fx-icon=expand]){
+  color:var(--quiet)!important;
+}
+:root[data-flux-theme] ._CatalogViewFrame_title_actions i._CatalogViewFrame_catalog-action-icon:is(.icon-collapse,.icon-expand):is(:hover,:focus-visible),
+:root[data-flux-theme] ._CatalogViewFrame_title_actions i._CatalogViewFrame_catalog-action-icon:is(.icon-collapse,.icon-expand):is(:hover,:focus-visible) + svg.fx-ui-svg:is([data-fx-icon=collapse],[data-fx-icon=expand]){
+  color:var(--text)!important;
+}
+
+/* Codeforces hides its search input below 1024px. Keep the existing desktop
+   behavior outside CarbonCode's mobile layout and remove the orphaned icon. */
+@media(min-width:961px) and (max-width:1024px) {
+  :root[data-flux-theme] .fx-site-nav > .menu-list-container > form.fx-search-form:has(> input.search[name=query]) {
+    display:none!important;
+  }
+}
+/* In the already-scrollable mobile menu, reveal the native search field at
+   the end of the horizontal strip, retaining its original form method and action. */
+@media(max-width:960px), (max-width:1024px) and (pointer:coarse) {
+  :root[data-flux-theme] .fx-site-nav > .menu-list-container > form.fx-search-form:has(> input.search[name=query]) {
+    display:flex!important;flex:0 0 9rem!important;width:9rem!important;min-width:9rem!important;
+  }
+  :root[data-flux-theme] .fx-site-nav .fx-search-form > input.search[name=query] {
+    display:block!important;width:100%!important;min-width:0!important;min-height:38px;
+  }
+  :root[data-flux-theme] .fx-site-nav .fx-search-form > .fx-search-svg {
+    display:block!important;
+  }
+}
+
+/* Native blog/comment voting: semantic color belongs to source state, not link hover. */
+:root[data-flux-theme]{
+  & .fx-ui-svg:is([data-fx-icon=comment-vote-up],[data-fx-icon=comment-vote-down],[data-fx-icon=topic-vote-up],[data-fx-icon=topic-vote-down]){
+    color:var(--quiet)!important;opacity:.72;
+  }
+  & .fx-ui-svg:is([data-fx-icon=comment-vote-up-on],[data-fx-icon=topic-vote-up-on]){
+    color:var(--positive)!important;opacity:1;
+  }
+  & .fx-ui-svg:is([data-fx-icon=comment-vote-down-on],[data-fx-icon=topic-vote-down-on]){
+    color:var(--negative)!important;opacity:1;
+  }
+  & :is(.vote-for-comment,[class*="topic-vote-"]):is([aria-disabled="true"],[disabled],.disabled) .fx-ui-svg{
+    opacity:.35;
+  }
+}
+
+/* Native contest difficulty labels remain gold independent of the selected accent. */
+:root[data-flux-theme] .fx-ui-svg[data-fx-icon=contest-level-star] {
+  color:var(--waiting)!important;
+}
+:root[data-flux-theme] .fx-ui-svg[data-fx-icon=warning]{color:var(--waiting)!important}
+
+:root[data-flux-theme] .fx-ui-svg[data-fx-icon=contribution]{color:var(--quiet)}
+
+/* CarbonRounds technical controls + Gym panels: exact Code 1.0.8 port. */
+/* Native Gym five-star difficulty filter: swap only its three-row image.
+   Native 25px slots, selected widths, hover expansion, z-index, focus and handlers stay put. */
+:root[data-flux-theme=dark]{--fx-gym-rating-sprite:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2225%22%20height%3D%2275%22%20viewBox%3D%220%200%2025%2075%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12.5%203.2l2.7%205.8%206.4.8-4.6%204.5%201.1%206.3-5.6-3-5.6%203%201.1-6.3L3.4%209.8l6.4-.8%202.7-5.8Z%22%20stroke%3D%22%23b6bbc3%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M12.5%203.2l2.7%205.8%206.4.8-4.6%204.5%201.1%206.3-5.6-3-5.6%203%201.1-6.3L3.4%209.8l6.4-.8%202.7-5.8Z%22%20transform%3D%22translate%280%2025%29%22%20stroke%3D%22%23e0d45d%22%20fill%3D%22%23e0d45d%22%2F%3E%3Cpath%20d%3D%22M12.5%203.2l2.7%205.8%206.4.8-4.6%204.5%201.1%206.3-5.6-3-5.6%203%201.1-6.3L3.4%209.8l6.4-.8%202.7-5.8Z%22%20transform%3D%22translate%280%2050%29%22%20stroke%3D%22%23f5e44c%22%20fill%3D%22%23f5e44c%22%2F%3E%3C%2Fsvg%3E")}
+:root[data-flux-theme=light]{--fx-gym-rating-sprite:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2225%22%20height%3D%2275%22%20viewBox%3D%220%200%2025%2075%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12.5%203.2l2.7%205.8%206.4.8-4.6%204.5%201.1%206.3-5.6-3-5.6%203%201.1-6.3L3.4%209.8l6.4-.8%202.7-5.8Z%22%20stroke%3D%22%23545e62%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M12.5%203.2l2.7%205.8%206.4.8-4.6%204.5%201.1%206.3-5.6-3-5.6%203%201.1-6.3L3.4%209.8l6.4-.8%202.7-5.8Z%22%20transform%3D%22translate%280%2025%29%22%20stroke%3D%22%2374561d%22%20fill%3D%22%2374561d%22%2F%3E%3Cpath%20d%3D%22M12.5%203.2l2.7%205.8%206.4.8-4.6%204.5%201.1%206.3-5.6-3-5.6%203%201.1-6.3L3.4%209.8l6.4-.8%202.7-5.8Z%22%20transform%3D%22translate%280%2050%29%22%20stroke%3D%22%238a641c%22%20fill%3D%22%238a641c%22%2F%3E%3C%2Fsvg%3E")}
+:root[data-flux-theme] #sidebar #gymContestsFilter :is(
+  #vote-list-filterDifficultyLowerBorder,#vote-list-filterDifficultyUpperBorder,
+  #vote-current-filterDifficultyLowerBorder,#vote-current-filterDifficultyUpperBorder
+),
+:root[data-flux-theme] #sidebar #gymContestsFilter :is(
+  #vote-list-filterDifficultyLowerBorder,#vote-list-filterDifficultyUpperBorder
+) a.vote-item:hover{background-image:var(--fx-gym-rating-sprite)!important}
+:root[data-flux-theme] #sidebar #gymContestsFilter :is(
+  #vote-list-filterDifficultyLowerBorder,#vote-list-filterDifficultyUpperBorder
+) a.vote-item:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
+
+/* Colorbox's native controls share a bitmap with its frame. Replace only
+   Previous/Next/Close, using matching x/y offsets and retaining the native frame.
+   Non-source Colorbox content stays white even in dark mode. Source-popup dark
+   close already has a themed CSS X and must not be changed. */
+:root[data-flux-theme]{--fx-colorbox-controls:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%2250%22%20viewBox%3D%220%200%20100%2050%22%20fill%3D%22none%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20stroke%3D%22%23545e62%22%3E%3Cpath%20d%3D%22m32%207%2011%2011m0-11L32%2018M59%206.5l6.5%206-6.5%206M90%206.5l-6.5%206%206.5%206%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23232729%22%20transform%3D%22translate%280%2025%29%22%3E%3Cpath%20d%3D%22m32%207%2011%2011m0-11L32%2018M59%206.5l6.5%206-6.5%206M90%206.5l-6.5%206%206.5%206%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+:root[data-flux-theme=dark] #colorbox:has(.source-popup,.source-popup-source){--fx-colorbox-controls:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22100%22%20height%3D%2250%22%20viewBox%3D%220%200%20100%2050%22%20fill%3D%22none%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20stroke%3D%22%23b6bbc3%22%3E%3Cpath%20d%3D%22m32%207%2011%2011m0-11L32%2018M59%206.5l6.5%206-6.5%206M90%206.5l-6.5%206%206.5%206%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23d8dade%22%20transform%3D%22translate%280%2025%29%22%3E%3Cpath%20d%3D%22m32%207%2011%2011m0-11L32%2018M59%206.5l6.5%206-6.5%206M90%206.5l-6.5%206%206.5%206%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+:root[data-flux-theme] #colorbox #cboxContent > :is(#cboxPrevious,#cboxNext),
+:root[data-flux-theme] #colorbox:not(:has(.source-popup,.source-popup-source)) #cboxContent > #cboxClose,
+:root[data-flux-theme=light] #colorbox #cboxContent > #cboxClose{background-image:var(--fx-colorbox-controls)!important}
+
+/* Style only the two relocated native Gym panels, never other sidebar widgets. */
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel {
+  position:relative;box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%;
+  margin:16px 0 0!important;overflow:visible!important;
+  background:var(--paper)!important;color:var(--text)!important;border-color:var(--stroke)!important;
+}
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel + .contests-table {
+  margin-top:12px!important;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel > .caption {
+  color:var(--text)!important;border-color:var(--stroke)!important;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel #gymContestsFilter {
+  box-sizing:border-box;padding:10px 12px!important;font-size:14px;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel .setting-name {
+  color:var(--quiet)!important;font-size:13px;margin:0 0 4px!important;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel .setting-value {
+  box-sizing:border-box;min-width:0;max-width:100%;margin:0 0 12px!important;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel .SumoSelect {
+  width:100%!important;max-width:100%;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel .SumoSelect > .CaptionCont {
+  display:flex;align-items:center;box-sizing:border-box;min-height:38px;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel .SumoSelect > .optWrapper {
+  z-index:10;
+}
+:root[data-flux-theme] .fx-mobile-gym-panel input[type=submit] {
+  min-height:38px;margin-top:4px!important;
+}
+
+/* The two native gym panels move ahead of the long list only at mobile widths.
+   Reuse the native forms and existing contest panel styling; do not reorder the sidebar. */
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel #gymContestsFilter :is(
+  #vote-list-filterDifficultyLowerBorder,#vote-list-filterDifficultyUpperBorder,
+  #vote-current-filterDifficultyLowerBorder,#vote-current-filterDifficultyUpperBorder
+),
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel #gymContestsFilter :is(
+  #vote-list-filterDifficultyLowerBorder,#vote-list-filterDifficultyUpperBorder
+) a.vote-item:hover{background-image:var(--fx-gym-rating-sprite)!important}
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel #gymContestsFilter :is(
+  #vote-list-filterDifficultyLowerBorder,#vote-list-filterDifficultyUpperBorder
+) a.vote-item:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel :is(
+  .searchContestByNameOrIdForm,.searchContestByProblemForm
+) input[type=text]{box-sizing:border-box;min-width:0;max-width:100%;min-height:36px}
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel :is(
+  .searchContestByNameOrIdForm,.searchContestByProblemForm
+) input[type=submit]{min-height:34px}
+/* The short From/To labels in the relocated two-column range table must not
+   split letter-by-letter under #pageContent's general prose wrapping. */
+:root[data-flux-theme] #pageContent > .contestList > .fx-mobile-gym-panel #gym-filter-form td > label{
+  white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
+}
+
+/* Native standings heading has a fixed blue inline style (3.03:1 against
+   dark canvas). Use readable link ink for the site's own heading only. */
+:root[data-flux-theme=dark] #pageContent .contest-name > a[href^="/contest/"]:not(.ttypography *, .problem-statement *){
+  color:var(--link-ink)!important;
 }

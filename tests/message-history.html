@@ -20,6 +20,8 @@ body{margin:0}
   text-shadow:0 1px 0 rgba(255,255,255,.55);
 }
 .wysiwyg,.wysiwyg iframe{background:white;border:1px solid #999;width:660px}
+.wysiwyg ul.toolbar li{display:inline-block;width:16px;height:16px;border:1px dotted #f0f0f0;opacity:.85;text-indent:-5000px;background-image:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")}
+.wysiwyg ul.toolbar li.active{opacity:1;background-color:rgb(255,255,64);border:1px solid #aaa}
 </style>
 <div id="body">
   <div id="header">
@@ -40,7 +42,7 @@ body{margin:0}
       </div>
       <div id="history-text-content-102"><p>Second synthetic message</p></div>
     </div>
-    <div class="wysiwyg"><ul class="toolbar" style="background:#eee"><li class="bold">B</li><li class="active">I</li></ul><iframe id="composer" title="synthetic editor"></iframe><iframe id="preview" title="synthetic preview" srcdoc="<body style=&quot;background:white;color:black&quot;>Preview</body>"></iframe></div>
+    <div class="wysiwyg"><ul class="toolbar" style="background:#eee"><li class="bold">B</li><li class="italic active">I</li></ul><iframe id="composer" title="synthetic editor"></iframe><iframe id="preview" title="synthetic preview" srcdoc="<body style=&quot;background:white;color:black&quot;>Preview</body>"></iframe></div>
     <div id="rules" class="alert alert-success">
       <ul><li>Rule with <strong>emphasis</strong> and <a href="#rule">link</a></li></ul>
     </div>
@@ -50,6 +52,7 @@ body{margin:0}
 <div class="talk-content"><div id="history-text-content-outside">Outside the modal</div></div>
 <div class="wysiwyg"><iframe id="outside-editor" title="unrelated editor"></iframe></div><div class="alert alert-success" id="outside-rules"><ul><li>Outside alert <a href="#other">link</a></li></ul></div>
 <output>WAIT</output>
+<script>ICONS_SCRIPT</script>
 <script>
 (async() => {
   const out=document.querySelector('output'), q=s=>document.querySelector(s), css=e=>getComputedStyle(e);
@@ -65,15 +68,29 @@ body{margin:0}
   const oldShadow=ruleNodes.map(shadow), outsideShadow=outerNodes.map(shadow);
   const oldRuleBackground=bg(rules),oldRuleColor=fg(rules),oldRuleDisplay=css(rules.querySelector('li')).display;
   const oldGeometry=facebox.getBoundingClientRect();
+  const bold=q('.send-talk-form .toolbar .bold'),active=q('.send-talk-form .toolbar .active'),size=e=>[e.offsetWidth,e.offsetHeight].join(',');
+  const nativeSize=size(bold),nativeActiveSize=size(active),nativeSprite=css(bold).backgroundImage,nativeFilter=css(bold).filter,nativeBorder=css(active).borderTopColor;
   const preview=q('#preview'), outsideEditor=q('#outside-editor');
-  const pause=()=>new Promise(resolve=>setTimeout(resolve,30));
+  // Initial about:blank/srcdoc navigation and WYSIWYG document.close() are
+  // asynchronous. Wait for the actual document / stylesheet state, not a
+  // guessed delay (which races under simultaneous headless viewports).
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,20));
+  const ready=f=>!!(f.contentDocument?.body&&f.contentDocument.readyState==='complete');
+  const bodyHTML=f=>f.contentDocument?.body?.innerHTML;
+  const styled=f=>!!f.contentDocument?.head?.querySelector('style[data-cr-editor-style]');
+  const waitFor=async(predicate,label)=>{
+    const deadline=performance.now()+1200;
+    while(!predicate()){
+      if(performance.now()>=deadline)throw Error('timed out waiting for '+label);
+      await pause();
+    }
+  };
   const write=f=>{
     const d=f.contentDocument;d.open();
     d.write('<!doctype html><head><title>Local draft</title></head><body style="background:white;color:black;border:1px solid white"><p>Exact draft <b>format</b> <span style="color:rgb(200,20,20)">authored ink</span></p></body>');
     d.close();return d.body.innerHTML;
   };
-  let draftMarkup=write(composer);
-  const outsideMarkup=write(outsideEditor);
+  let draftMarkup,outsideMarkup;
   const locationMock = new URL("https://codeforces.com/profile/synthetic");
   const forPage=(location,document)=>THEME_SCRIPT;
   const skin=forPage(locationMock,document);
@@ -126,11 +143,14 @@ body{margin:0}
       assert(panel.clientWidth>0,'desktop form visible');
     }
   };
-  try { await pause();
+  try {
+    await waitFor(()=>ready(composer)&&ready(outsideEditor)&&ready(preview)&&preview.contentDocument.body.textContent.trim()==='Preview','initial native and srcdoc frame documents');
+    draftMarkup=write(composer);outsideMarkup=write(outsideEditor);
+    await waitFor(()=>ready(composer)&&ready(outsideEditor)&&bodyHTML(composer)===draftMarkup&&bodyHTML(outsideEditor)===outsideMarkup,'initial synthetic draft documents');
     assert(window.innerWidth===width,'actual iframe viewport width');
     assert(ruleNodes.every(n=>shadow(n)!=='none'),'native shadow fixture active');
     checkNativeHistory();checkIsolation();
-    skin(bundle,'dark','amber');await pause();
+    skin(bundle,'dark','amber');await waitFor(()=>ready(composer)&&styled(composer),'dark editor stylesheet');
     for(const h of [h1,h2]){
       assert(bg(h)==='rgb(25, 27, 30)','dark message history paper');
       assert(fg(h)==='rgb(216, 218, 222)','dark message history ink');
@@ -149,27 +169,36 @@ body{margin:0}
     assert(fg(composer.contentDocument.querySelector('span'))==='rgb(200, 20, 20)','editor authored color preserved');
     assert(composer.contentDocument.head.querySelectorAll('style[data-cr-editor-style]').length===1,'one stylesheet in editor head');
     assert(bg(q('.send-talk-form .toolbar'))==='rgb(32, 35, 40)','native toolbar dark');
-    assert(css(q('.send-talk-form .toolbar li')).filter!=='none','native toolbar sprites adapted');
-    draftMarkup=write(composer);await pause();
+    assert(css(bold).backgroundImage==='none'&&getComputedStyle(bold,'::before').maskImage.startsWith('url("data:image/svg+xml,'),'crisp vector replaces sprite');
+    assert(css(bold).filter==='none','mapped dark sprite inversion removed');
+    assert(size(bold)===nativeSize&&size(active)===nativeActiveSize,'native toolbar geometry retained');
+    assert(css(active).opacity==='1'&&css(active).borderTopColor==='rgb(119, 119, 119)'&&css(active).borderTopWidth==='1px','active border and opacity retained');
+    draftMarkup=write(composer);await waitFor(()=>ready(composer)&&styled(composer)&&bodyHTML(composer)===draftMarkup,'rewritten dark editor document');
     assert(bg(composer.contentDocument.body)===paper&&composer.contentDocument.body.innerHTML===draftMarkup,'rewritten editor re-themed without draft mutation');
     const lateEditor=document.createElement('iframe');q('.send-talk-form div.wysiwyg').append(lateEditor);
-    const lateMarkup=write(lateEditor);await pause();
+    await waitFor(()=>ready(lateEditor),'late editor initial document');
+    const lateMarkup=write(lateEditor);
+    await waitFor(()=>ready(lateEditor)&&styled(lateEditor)&&bodyHTML(lateEditor)===lateMarkup,'late dark editor document');
     assert(bg(lateEditor.contentDocument.body)===paper&&lateEditor.contentDocument.body.innerHTML===lateMarkup,'late native editor themed without mutation');
-    skin(bundle,'light','mint');await pause();
+    skin(bundle,'light','mint');await waitFor(()=>ready(composer)&&ready(lateEditor)&&!styled(composer)&&!styled(lateEditor),'light editor stylesheet removal');
     checkNativeHistory();checkAuthors();checkFlatRules();checkIsolation();checkHeader();checkGeometry();
     assert(bg(rules)===oldRuleBackground&&fg(rules)===oldRuleColor,'light rules retain native positive palette');
     assert(bg(composer)==='rgb(255, 255, 255)'&&bg(composer.contentDocument.body)==='rgb(255, 255, 255)','light native editor restored');
     assert(fg(composer.contentDocument.body)==='rgb(0, 0, 0)','light native editor ink restored');
     assert(!composer.contentDocument.head.querySelector('style[data-cr-editor-style]')&&!lateEditor.contentDocument.head.querySelector('style[data-cr-editor-style]'),'light removes injected styles');
-    skin(bundle,'dark','steel');await pause();
+    assert(css(bold).backgroundImage==='none'&&getComputedStyle(bold,'::before').maskImage.startsWith('url("data:image/svg+xml,')&&css(bold).filter===nativeFilter,'light vector without native filter change');
+    assert(size(bold)===nativeSize&&bg(active)==='rgb(255, 255, 64)'&&css(active).borderTopColor===nativeBorder,'light active state and geometry native');
+    skin(bundle,'dark','steel');await waitFor(()=>ready(composer)&&ready(lateEditor)&&styled(composer)&&styled(lateEditor),'dark editor stylesheet restoration');
     assert(bg(h1)===paper&&shadow(rules)==='none','dark returns without mutation');
     assert(bg(composer.contentDocument.body)===paper&&composer.contentDocument.head.querySelectorAll('style[data-cr-editor-style]').length===1,'dark editor restores one stylesheet');
-    delete root.dataset.fluxTheme;await pause();
+    delete root.dataset.fluxTheme;await waitFor(()=>ready(composer)&&ready(lateEditor)&&!styled(composer)&&!styled(lateEditor),'theme-absent editor stylesheet removal');
     checkNativeHistory();checkAuthors();checkIsolation();
     assert(ruleNodes.every((n,i)=>shadow(n)===oldShadow[i]),'theme absent restores original rules shadows');
     assert(bg(rules)===oldRuleBackground&&fg(rules)===oldRuleColor,'theme absent native palette');
     assert(bg(composer.contentDocument.body)==='rgb(255, 255, 255)'&&!composer.contentDocument.head.querySelector('style[data-cr-editor-style]'),'theme absent restores original editor');
     assert(lateEditor.contentDocument.body.innerHTML===lateMarkup&&!lateEditor.contentDocument.head.querySelector('style[data-cr-editor-style]'),'late editor restored without draft mutation');
+    assert(css(bold).backgroundImage===nativeSprite&&getComputedStyle(bold,'::before').maskImage==='none'&&css(bold).filter===nativeFilter,'theme absent native sprite and filter');
+    assert(size(bold)===nativeSize&&size(active)===nativeActiveSize&&css(active).borderTopColor===nativeBorder&&css(active).opacity==='1','theme absent active state and geometry');
     out.textContent='PASS '+count;
   }catch(e){out.textContent='FAIL '+e.message;}
 })();
