@@ -24,7 +24,12 @@ public class Portal extends Activity {
     String formUrl(){return SITE+"/contestRegistration/"+target;}
     void external(){
         String path=target>0?"contestRegistration/"+target:login?"enter":"contests";
-        try {startActivity(Wake.link(path));}
+        try {
+            Intent launch=Wake.link(path);
+            String shown=page==null?null:page.getUrl();
+            if(trusted(shown))launch.setData(Uri.parse(shown));
+            startActivity(launch);
+        }
         catch(ActivityNotFoundException e){Toast.makeText(this,"Браузер недоступен",Toast.LENGTH_SHORT).show();}
     }
     void listResult(org.json.JSONObject data){

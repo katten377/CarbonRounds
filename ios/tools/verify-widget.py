@@ -8,12 +8,13 @@ app = Path(sys.argv[1])
 platform = sys.argv[2]
 host = plistlib.loads((app / "Info.plist").read_bytes())
 assert host["NSSupportsLiveActivities"] is True
+assert host["CFBundleIdentifier"] == "app.carbon.rounds.ios"
 widgets = list((app / "PlugIns").glob("*.appex"))
 assert len(widgets) == 1, widgets
 widget = widgets[0]
 info = plistlib.loads((widget / "Info.plist").read_bytes())
 assert info["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension"
-assert info["CFBundleIdentifier"].startswith(host["CFBundleIdentifier"] + ".")
+assert info["CFBundleIdentifier"] == "app.carbon.rounds.ios.widget"
 for key in ("CFBundleVersion", "CFBundleShortVersionString", "MinimumOSVersion", "DTPlatformName"):
     assert info[key] == host[key], (key, info.get(key), host.get(key))
 assert info["DTPlatformName"] == platform

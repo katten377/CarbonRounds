@@ -78,7 +78,7 @@ public actor ContestAPI {
             self.lastAttempt = clock.now
             var request = URLRequest(url: Self.endpoint)
             request.setValue("application/json", forHTTPHeaderField: "Accept")
-            request.setValue("CarbonRounds/1.0.1 iOS", forHTTPHeaderField: "User-Agent")
+            request.setValue("CarbonRounds/1.0.2 iOS", forHTTPHeaderField: "User-Agent")
             let limit = 32 * 1024 * 1024
             if testTransport {
                 let (data, response) = try await session.data(for: request)
@@ -129,11 +129,13 @@ public actor ContestAPI {
     private struct Row: Decodable {
         let contest: Contest?
         let historicalID: Int?
+        let phase: String
         enum CodingKeys: String, CodingKey { case phase, id }
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
-            let phase = try container.decode(String.self, forKey: .phase)
-            switch phase {
+            let decodedPhase = try container.decode(String.self, forKey: .phase)
+            phase = decodedPhase
+            switch decodedPhase {
             case "BEFORE":
                 contest = try Contest(from: decoder)
                 historicalID = nil
@@ -163,11 +165,14 @@ public actor ContestAPI {
         guard reply.status == "OK" else { throw ContestAPIError.apiFailure }
         guard let rows = reply.result, !rows.isEmpty else { throw ContestAPIError.emptyHistory }
         var entries: [Int: Contest] = [:]
-        var historicalIDs = Set<Int>()
+        var historicalPhases: [Int: String] = [:]
         for row in rows {
             if let id = row.historicalID {
                 guard entries[id] == nil else { throw ContestAPIError.duplicateContest(id) }
-                historicalIDs.insert(id)
+                if let previous = historicalPhases[id], previous != row.phase {
+                    throw ContestAPIError.duplicateContest(id)
+                }
+                historicalPhases[id] = row.phase
                 continue
             }
             guard let contest = row.contest else { continue }
@@ -178,7 +183,7 @@ public actor ContestAPI {
                   contest.startTimeSeconds == nil || contest.startDate != nil else {
                 throw ContestAPIError.invalidContest(contest.id)
             }
-            guard !historicalIDs.contains(contest.id) else {
+            guard historicalPhases[contest.id] == nil else {
                 throw ContestAPIError.duplicateContest(contest.id)
             }
             if let existing = entries[contest.id], existing != contest {

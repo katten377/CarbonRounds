@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'">
 <base href="https://codeforces.com/">
 <div id="header"><button class="header-bell"><i class="header-bell__img"></i></button><div class="lang-chooser"><a href="/profile/tester">tester</a></div></div>
 <table>
@@ -158,6 +158,29 @@ for (const width of [360,1280]) {
    check(style('announcement-link').textDecorationLine==='underline');
  }
  frame.remove();
+}
+// Mobile article images must leave full lines of readable prose while keeping the reduced website UI.
+for (const width of [320,360,400,410,412,600,960,1280,1956]) {
+  const frame=document.createElement('iframe');frame.width=width;frame.height=700;frame.style.border='0';document.body.append(frame);
+  const d=frame.contentDocument,w=frame.contentWindow,url=new URL('https://codeforces.com/blog/entry/42');
+  d.head.innerHTML='<style>body{margin:0}#body{max-width:1200px;margin:auto}.ttypography{font:16px sans-serif;line-height:1.55}.ttypography blockquote{margin:0;padding:0 12px;border-left:3px solid gray}</style>';
+  d.body.innerHTML='<div id="body"><div id="header"><div class="lang-chooser">RU | EN</div></div><div class="menu-box"></div><div id="page"><div id="pageContent"><div class="topic"><div class="ttypography"><blockquote><img id="photo" width="300" height="400" style="width:300px;height:400px;float: right;margin:0 1em 1em 1em" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22400%22%3E%3Crect width=%22300%22 height=%22400%22 fill=%22red%22/%3E%3C/svg%3E"><p id="prose">Dear Santa, please make 2027 a happy year for all of us.</p></blockquote><p><img id="inline" width="16" height="16" alt="*"> Inline icon</p><p><img id="left" align="left" width="80" height="40">Aligned image</p><p><img id="none" style="float:none" width="16" height="16">Explicit none</p></div></div></div></div></div>';
+  const apply=forPage(url,d), photo=d.querySelector('#photo'),p=d.querySelector('#prose'),inline=d.querySelector('#inline'),left=d.querySelector('#left'),none=d.querySelector('#none');
+  for(const mode of ['dark','light']) {
+    apply(css,mode,'amber');
+    if(width<=960){
+      check(w.getComputedStyle(photo).float==='none'&&w.getComputedStyle(left).float==='none');
+      const range=d.createRange();range.setStart(p.firstChild,0);range.setEnd(p.firstChild,11);check(range.getClientRects().length===1);
+      check(range.getBoundingClientRect().top>=photo.getBoundingClientRect().bottom-1);
+      check(photo.getBoundingClientRect().width<=d.querySelector('.ttypography').getBoundingClientRect().width);
+      check(photo.getBoundingClientRect().height>0&&Math.abs(photo.getBoundingClientRect().height-photo.getBoundingClientRect().width*4/3)<1);
+    }else{
+      check(w.getComputedStyle(photo).float==='right'&&w.getComputedStyle(left).float==='left');
+      check(w.getComputedStyle(photo).marginLeft!=='0px');
+    }
+    check(w.getComputedStyle(inline).display==='inline');check(w.getComputedStyle(none).display==='inline');
+  }
+  frame.remove();
 }
 const team=form.querySelectorAll('input')[1];
 team.checked=true;

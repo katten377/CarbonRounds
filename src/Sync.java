@@ -182,7 +182,7 @@ public class Sync extends JobService {
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(12000);
                 conn.setReadTimeout(18000);
-                conn.setRequestProperty("User-Agent","CarbonRounds/1.0.1 Android");
+                conn.setRequestProperty("User-Agent","CarbonRounds/1.0.2 Android");
                 checkHTTP(conn);
                 JSONArray rows=read(conn.getInputStream());
                 synchronized(request) {

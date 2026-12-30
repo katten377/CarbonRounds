@@ -35,20 +35,25 @@ public class Main extends Activity {
     TextView countdown;
     ImageButton refreshIcon;
     long started;
-    long start, renderDay, nextCheck, nextStart;
+    long start, renderDay, nextCheck, nextStart, renderedAt;
     ZoneId renderZone;
     int bg, ink, soft, gold, line, surface, raised, selected, accent, positive;
     CarbonPalette palette;
     boolean settings, busy, active, dark;
     final Handler handler=new Handler(Looper.getMainLooper());
     final Locale ru=new Locale("ru");
+    long wallNow(){return System.currentTimeMillis();}
     final Runnable tick=new Runnable() {
         public void run() {
             if(!active || settings) return;
-            if(!busy && System.currentTimeMillis()>=nextCheck){load();return;}
-            if(!ZoneId.systemDefault().equals(renderZone) || LocalDate.now().toEpochDay()!=renderDay || System.currentTimeMillis()>=nextStart){render(false);return;}
+            long now=wallNow();
+            ZoneId zone=ZoneId.systemDefault();
+            // A rollback may make a contest that was filtered during the last render upcoming again.
+            if(now<renderedAt){render(false);return;}
+            if(!busy && now>=nextCheck){load();return;}
+            if(!zone.equals(renderZone) || Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay()!=renderDay || now>=nextStart){render(false);return;}
             if(countdown!=null) {
-                long sec=(start-System.currentTimeMillis()+999)/1000;
+                long sec=(start-now+999)/1000;
                 if(sec<=0) {render(false);return;}
                 countdown.setText((sec>=86400?sec/86400+"д ":"")+
                     String.format(ru,"%02d:%02d:%02d",sec/3600%24,sec/60%60,sec%60));
@@ -302,10 +307,11 @@ public class Main extends Activity {
     }
     void schedule() {
         nextStart=Long.MAX_VALUE;
-        renderDay=LocalDate.now().toEpochDay();
-        nextCheck=System.currentTimeMillis()+300000;
-        long now=System.currentTimeMillis(), updated=p.getLong("updated",0);
+        long now=wallNow(), updated=p.getLong("updated",0);
         ZoneId zone=ZoneId.systemDefault();
+        renderedAt=now;
+        renderDay=Instant.ofEpochMilli(now).atZone(zone).toLocalDate().toEpochDay();
+        nextCheck=now+300000;
         renderZone=zone;
         List<Round> rounds=Sync.cached(this);
         if(p.getBoolean("offline",false) || (updated>0 && now-updated>7200000))
@@ -314,7 +320,7 @@ public class Main extends Activity {
         if(!p.getBoolean("enabled",true) || !allowed(this) || !precise(this))
             action(body,!p.getBoolean("enabled",true)||!allowed(this)?"Уведомления выключены":"Напоминания могут опоздать",false,()->switchTab(true));
         Set<String> skip=copy(p,"skip");
-        LocalDate today=LocalDate.now(zone), day=null;
+        LocalDate today=Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), day=null;
 
         for(Round r:rounds) {
             if(r.start<=now)continue;

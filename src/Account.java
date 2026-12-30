@@ -99,6 +99,7 @@ final class Account extends WebViewClient {
     final Sync.Request request;
     WebView view;
     boolean reading;
+    int navigation;
     final Runnable timeout=()->finish("Нет ответа от Codeforces");
     Account(Context c,Runnable done){this(c,null,done);}
     Account(Context c,Sync.Request request,Runnable done){context=c;p=prefs(c);this.request=request;this.done=done;user=handle(p);}
@@ -127,11 +128,15 @@ final class Account extends WebViewClient {
             done.run();
         }
     }
+    @Override public void onPageStarted(WebView page,String url,android.graphics.Bitmap icon){
+        if(worker==this){navigation++;reading=false;}
+    }
     public void onPageFinished(WebView page,String url){
         if(worker!=this || reading || !trusted(url) || !url.equals(page.getUrl()))return;
         reading=true;
+        int token=navigation;
         inspect(page,data->{
-            if(worker!=this)return;
+            if(worker!=this || token!=navigation)return;
             if(Main.isSigningOut(p) || (request!=null && request.cancelled())){finish(null);return;}
             reading=false;
             if(!url.equals(page.getUrl()))return;

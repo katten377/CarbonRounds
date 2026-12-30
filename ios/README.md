@@ -112,7 +112,7 @@ personal identifiers are committed.
 
 ### macOS — официальный бесплатный способ / Official free path
 
-Требуется iPhone с iOS 17+, Mac с Xcode, совместимым с iOS устройства по [таблице Apple](https://developer.apple.com/xcode/system-requirements/), [XcodeGen 2.44.0](https://github.com/yonaskolb/XcodeGen/releases/tag/2.44.0) и собственный Apple Account. CI 1.0.1 проверен на Xcode 16.4 и 26.3; arm64 iPhoneOS собран, но не подписан.
+Требуется iPhone с iOS 17+, Mac с Xcode, совместимым с iOS устройства по [таблице Apple](https://developer.apple.com/xcode/system-requirements/), [XcodeGen 2.44.0](https://github.com/yonaskolb/XcodeGen/releases/tag/2.44.0) и собственный Apple Account. CI проверяет обе версии Xcode 16.4 и 26.3; arm64 iPhoneOS собирается без подписи. Точные результаты релиза доступны в GitHub Actions.
 
 1. Скачайте Source code из последнего релиза. На Mac из корня проекта:
    ```sh

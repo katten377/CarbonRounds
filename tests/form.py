@@ -12,6 +12,6 @@ with tempfile.TemporaryDirectory() as d:
     if result.returncode:
         raise RuntimeError(result.stderr.decode()[-600:])
     match = re.search('<output>(.*?)</output>',result.stdout.decode())
-    if not match or match[1] != 'PASS 1142':
+    if not match or match[1] != 'PASS 1256':
         raise RuntimeError(match[1] if match else 'Missing DOM test output')
     print(match[1])

@@ -1060,6 +1060,10 @@
   & .datatable {overflow-wrap:normal}
   & :is(.problem-statement,.ttypography) :is(p,li) {font-size:16px;line-height:1.55}
   & :is(.problem-statement,.ttypography) img {max-width:100%;height:auto}
+  /* On mobile, don't squeeze article prose beside large author-floated illustrations. */
+  & .ttypography img:is([style*="float: right" i],[style*="float:right" i],[style*="float: left" i],[style*="float:left" i],[style*="float : right" i],[style*="float :right" i],[style*="float : left" i],[style*="float :left" i],[align="left" i],[align="right" i]) {
+    float:none!important;display:block;margin:0 auto 1em!important;max-width:100%!important;height:auto!important;
+  }
   & :is(.problem-statement,.ttypography,.spoiler-content) pre {box-sizing:border-box;max-width:100%;white-space:pre!important;overflow-x:auto!important;font-size:14px}
   & :is(input[type=text],input[type=search],input[type=password],select,textarea) {max-width:100%;min-height:38px;font-size:16px!important;box-sizing:border-box}
   & :is(input[type=submit],button,.click-to-view,.spoiler-title) {min-height:36px}

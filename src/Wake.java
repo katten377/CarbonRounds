@@ -282,12 +282,14 @@ public class Wake extends BroadcastReceiver {
                 n.notify(key,1,note(c,r,false,false,false));
             sent.add(key);
         }
-        Set<String> upcoming=new HashSet<>();
-        for(Round r:rounds) if(r.start>now) upcoming.add(r.key());
+        // Preserve occurrence markers while the last authoritative schedule still contains them.
+        // A temporary wall-clock jump past start is not a cancellation or a rescheduled round.
+        Set<String> known=new HashSet<>();
+        for(Round r:rounds) known.add(r.key());
         sent.removeIf(s->{
             if(s.startsWith("day:")) return s.compareTo("day:"+LocalDate.now(zone).minusDays(7))<0;
-            if(s.startsWith("hide:")) return !upcoming.contains(s.substring(5));
-            return !upcoming.contains(s.split("/",2)[0]);
+            if(s.startsWith("hide:")) return !known.contains(s.substring(5));
+            return !known.contains(s.split("/",2)[0]);
         });
         p.edit().putStringSet("sent",sent).apply();
     }

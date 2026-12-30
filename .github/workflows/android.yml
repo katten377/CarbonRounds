@@ -42,6 +42,7 @@ jobs:
           java -ea -cp $classes app.carbon.rounds.PlanTest; if ($LASTEXITCODE) {exit $LASTEXITCODE}
           java -ea -cp $classes app.carbon.rounds.PaletteTest; if ($LASTEXITCODE) {exit $LASTEXITCODE}
           & ./tests/form.ps1
+          & ./tests/signer_guard.ps1
       - name: Compile and verify with ephemeral test signing key (not a release)
         shell: pwsh
         run: |

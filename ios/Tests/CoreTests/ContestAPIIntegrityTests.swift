@@ -45,10 +45,26 @@ final class ContestAPIIntegrityTests: XCTestCase {
     func testMinimalHistoryWithoutIDAndDifferentHistoricalIDsStillDecode() throws {
         let history = [#"{"phase":"FINISHED"}"#,
                        #"{"phase":"FINISHED","id":10}"#,
-                       #"{"phase":"CODING","id":10}"#]
+                       #"{"phase":"CODING","id":11}"#]
         XCTAssertEqual(try decode(history), [])
         XCTAssertEqual(try decode(history + [upcoming]).map(\.id), [9])
         XCTAssertEqual(try decode([upcoming, upcoming]).map(\.id), [9])
+    }
+
+    func testConflictingHistoricalPhasesDoNotBecomeAnEmptySchedule() throws {
+        let phases = ["CODING", "PENDING_SYSTEM_TEST", "SYSTEM_TEST", "FINISHED"]
+        for first in phases {
+            let one = "{\"phase\":\"\(first)\",\"id\":10}"
+            XCTAssertEqual(try decode([one, one]), [])
+            for second in phases where first != second {
+                let other = "{\"phase\":\"\(second)\",\"id\":10}"
+                for rows in [[one, other], [other, one], [upcoming, one, other]] {
+                    XCTAssertThrowsError(try decode(rows)) { error in
+                        XCTAssertEqual(error as? ContestAPIError, .duplicateContest(10))
+                    }
+                }
+            }
+        }
     }
 
     func testExplicitMalformedHistoricalIDsRejectTheResponse() {
