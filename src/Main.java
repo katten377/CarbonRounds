@@ -17,6 +17,18 @@ import static app.carbon.rounds.Plan.*;
 import static app.carbon.rounds.Wake.*;
 
 public class Main extends Activity {
+    // CookieManager completes asynchronously on the main looper. Keep the gate
+    // across Activity recreation, and the marker across process death.
+    static final String SIGN_OUT_PENDING="signOutPending";
+    private static volatile boolean clearingCookies;
+    private static java.lang.ref.WeakReference<Main> foreground=new java.lang.ref.WeakReference<>(null);
+    static boolean isSigningOut(SharedPreferences preferences){
+        if(clearingCookies)return true;
+        try{return preferences.getBoolean(SIGN_OUT_PENDING,false);}
+        catch(ClassCastException corrupted){return true;}
+    }
+    static boolean isSigningOut(Context c){return isSigningOut(prefs(c));}
+
     SharedPreferences p;
     LinearLayout root, body;
     ScrollView scroll;
@@ -80,17 +92,29 @@ public class Main extends Activity {
     protected void onSaveInstanceState(Bundle out) {super.onSaveInstanceState(out);out.putBoolean("settings",settings);}
     protected void onResume() {
         super.onResume();active=true;openingCard=false;
+        foreground=new java.lang.ref.WeakReference<>(this);
         Wake.refresh(this);render(false);
-        if(p.getBoolean("recheck",false) && !Account.visible){
-            boolean fromCard=p.getBoolean("fromCard",false);
-            p.edit().remove("recheck").remove("fromCard").apply();
-            Account.sync(getApplicationContext(),fromCard,()->{if(active)render(false);});
-        }
+        if(isSigningOut(p) && !clearingCookies)beginSignOut();
+        checkAccountRecheck();
         long age=System.currentTimeMillis()-p.getLong("attempt",0);
         if(!busy && (age<0 || age>=300000)) load();
     }
+    // onResume can precede the closing Portal's onDestroy. Keep the durable
+    // recheck marker until the final browser instance can no longer write cookies.
+    static void onPortalClosed(){
+        Main current=foreground.get();
+        if(current!=null && current.active && !current.isFinishing() && !current.isDestroyed())
+            current.checkAccountRecheck();
+    }
+    private void checkAccountRecheck(){
+        if(isSigningOut(p) || Account.visible || Portal.hasOpenWebView() || !p.getBoolean("recheck",false))return;
+        boolean fromCard=p.getBoolean("fromCard",false);
+        p.edit().remove("recheck").remove("fromCard").apply();
+        Account.sync(getApplicationContext(),fromCard,()->{if(active)render(false);});
+    }
     protected void onPause() {
         active=false;handler.removeCallbacks(tick);
+        if(foreground.get()==this)foreground.clear();
         super.onPause();
     }
     public void onBackPressed() {if(settings) switchTab(false); else super.onBackPressed();}
@@ -201,9 +225,67 @@ public class Main extends Activity {
         try {startActivity(intent);} catch(ActivityNotFoundException e) {toast("Не удалось открыть. Проверьте браузер и настройки телефона.");}
     }
     void toast(String message) {Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
+    void openPortal(int id){
+        if(isSigningOut(p)){toast("Дождитесь завершения выхода из Codeforces.");return;}
+        open(Portal.intent(this,id));
+    }
+    interface SessionClearer {void clear(java.util.function.Consumer<Boolean> completion);}
+    void beginSignOut(){beginSignOut(Main::clearWebSession);}
+    void beginSignOut(SessionClearer clearer){
+        if(clearingCookies)return;
+        if(Account.visible || Portal.hasOpenWebView()){toast("Сначала закройте встроенный браузер.");return;}
+        clearingCookies=true;
+        Context context=getApplicationContext();
+        SharedPreferences preferences=prefs(context);
+        try{
+            if(!preferences.edit().putBoolean(SIGN_OUT_PENDING,true)
+                .remove("recheck").remove("fromCard").remove("expired").commit())
+                throw new IllegalStateException("Could not persist sign-out gate");
+            if(Account.worker!=null)Account.worker.finish(null);
+            Account.reset(preferences);
+            // No Portal or account worker may open while the clear is in progress.
+            clearer.clear(complete->finishSignOut(context,complete));
+        }catch(RuntimeException unavailable){
+            android.util.Log.w("CarbonRounds","Could not clear WebView session",unavailable);
+            finishSignOut(context,false);
+        }
+        if(active && !isFinishing() && !isDestroyed())render(false);
+    }
+    // The local account cache can be empty although an authenticated WebView
+    // session survives. Offer a recovery action only when browser data exists.
+    static boolean hasWebSession(){
+        try{return android.webkit.CookieManager.getInstance().hasCookies();}
+        catch(RuntimeException unavailable){return true;}
+    }
+    private static void clearWebSession(java.util.function.Consumer<Boolean> completion){
+        android.webkit.WebStorage.getInstance().deleteAllData();
+        android.webkit.CookieManager cookies=android.webkit.CookieManager.getInstance();
+        cookies.removeAllCookies(removed->{
+            boolean complete=false;
+            try{
+                cookies.flush();
+                // A false callback means there were no cookies to remove.
+                complete=!cookies.hasCookies();
+            }catch(RuntimeException failure){
+                android.util.Log.w("CarbonRounds","Cookie clear verification failed",failure);
+            }
+            completion.accept(complete);
+        });
+    }
+    private static void finishSignOut(Context context,boolean complete){
+        // A failed clear leaves the durable gate intact; the user can retry.
+        SharedPreferences preferences=prefs(context);
+        if(complete && !preferences.edit().remove(SIGN_OUT_PENDING).commit())
+            preferences.edit().putBoolean(SIGN_OUT_PENDING,true).apply();
+        clearingCookies=false;
+        try{Wake.refresh(context);}catch(RuntimeException e){android.util.Log.w("CarbonRounds","Reminder refresh failed",e);}
+        Main current=foreground.get();
+        if(current!=null && current.active && !current.isFinishing() && !current.isDestroyed())current.render(false);
+    }
     boolean openingCard;
     void openCard(Round r){
         if(!active || isFinishing() || openingCard)return;
+        if(isSigningOut(p)){toast("Дождитесь завершения выхода из Codeforces.");return;}
         long now=System.currentTimeMillis();
         if(Account.joined(p,r.id) || copy(p,"skip").contains(""+r.id) || r.start<=now){render(false);return;}
         Registration.State state=Registration.state(p,r,now);
@@ -381,23 +463,21 @@ public class Main extends Activity {
             action(body,"Настройки приложения",false,()->open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));
         }
         space(10);rule();section("Codeforces");
-        if(!Account.linked(p)){
+        if(isSigningOut(p)){
+            label(body,clearingCookies?"Завершается выход из Codeforces…":"Не удалось очистить данные входа.",15,ink,true);
+            if(!clearingCookies)action(body,"Повторить выход",true,this::beginSignOut);
+        }else if(!Account.linked(p)){
             if(p.getBoolean("expired",false))label(body,"Сеанс завершён. Войдите снова.",15,ink,true);
             label(body,"Войдите здесь, чтобы видеть свои регистрации. Для долгого сеанса отметьте «Запомнить меня».",15,soft,false);
-            action(body,"Войти в Codeforces",true,()->open(Portal.intent(this,-1)));
+            action(body,"Войти в Codeforces",true,()->openPortal(-1));
             action(body,"Открыть в браузере",false,()->open(link("enter?back=%2Fcontests")));
+            if(hasWebSession())action(body,"Очистить сеанс Codeforces",false,this::beginSignOut);
         }else{
             label(body,Account.handle(p),20,ink,true);
             String at=CLOCK.format(Instant.ofEpochMilli(p.getLong("checked",0)).atZone(ZoneId.systemDefault()));
             label(body,p.getString("accountInfo","Участие проверено в "+at),14,soft,false);
-            action(body,"Мои регистрации",false,()->open(Portal.intent(this,0)));
-            action(body,"Выйти на этом устройстве",false,()->{
-                if(Account.worker!=null)Account.worker.finish(null);
-                Account.reset(p);
-                android.webkit.CookieManager.getInstance().removeAllCookies(ok->android.webkit.CookieManager.getInstance().flush());
-                android.webkit.WebStorage.getInstance().deleteAllData();
-                Wake.refresh(this);render(false);
-            });
+            action(body,"Мои регистрации",false,()->openPortal(0));
+            action(body,"Выйти на этом устройстве",false,this::beginSignOut);
         }
     }
     void notificationSettings() {

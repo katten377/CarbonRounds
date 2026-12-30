@@ -16,10 +16,13 @@ final class Account extends WebViewClient {
     static Account worker;
     static boolean visible;
     static String script;
-    static String handle(SharedPreferences p){return p.getString("cfUser","");}
+    static String handle(SharedPreferences p){
+        try{return p.getString("cfUser","");}catch(ClassCastException e){return "";}
+    }
     static boolean linked(SharedPreferences p){return !handle(p).isEmpty();}
     static boolean joined(SharedPreferences p,int id) {
-        return linked(p) && p.getStringSet("joined",Collections.emptySet()).contains(""+id);
+        try{return linked(p) && p.getStringSet("joined",Collections.emptySet()).contains(""+id);}
+        catch(ClassCastException e){return false;}
     }
     static boolean trusted(String url){
         if(url==null)return false;
@@ -63,7 +66,7 @@ final class Account extends WebViewClient {
         p.edit().remove("cfUser").remove("joined").remove("accountInfo").remove("checked").apply();
     }
     static boolean record(SharedPreferences p,JSONObject data,boolean interactive){
-        if(data==null || !data.has("seen") || !data.has("joined") || !data.has("open"))return false;
+        if(Main.isSigningOut(p) || data==null || !data.has("seen") || !data.has("joined") || !data.has("open"))return false;
         String user=data.optString("handle","");
         if(!user.matches("[A-Za-z0-9_.-]{1,64}"))return false;
         if(!user.equals(handle(p))) {
@@ -81,7 +84,7 @@ final class Account extends WebViewClient {
     static void sync(Context c,boolean fromCard,Runnable done){sync(c,fromCard,null,done);}
     static void sync(Context c,boolean fromCard,Sync.Request request,Runnable done){
         ui.post(()->{
-            if((request!=null&&request.cancelled()) || visible || worker!=null || (!fromCard && !linked(prefs(c)))){done.run();return;}
+            if((request!=null&&request.cancelled()) || Main.isSigningOut(prefs(c)) || visible || Portal.hasOpenWebView() || worker!=null || (!fromCard && !linked(prefs(c)))){done.run();return;}
             worker=new Account(c,request,done);
             try {worker.begin();}catch(RuntimeException e){worker.finish("Не удалось открыть WebView");}
         });
@@ -108,7 +111,10 @@ final class Account extends WebViewClient {
     void finish(String info) {
         if(worker!=this)return;
         worker=null;ui.removeCallbacks(timeout);
-        if(info!=null && (request==null||!request.cancelled()) && user.equals(handle(p)))p.edit().putString("accountInfo",info).apply();
+        try{
+            if(info!=null && !Main.isSigningOut(p) && (request==null||!request.cancelled()) && user.equals(handle(p)))
+                p.edit().putString("accountInfo",info).apply();
+        }catch(RuntimeException e){android.util.Log.w("CarbonRounds","Account status save failed",e);}
         try{
             if(view!=null){
                 try{CookieManager.getInstance().flush();}finally{try{view.stopLoading();}finally{view.destroy();}}
@@ -126,7 +132,7 @@ final class Account extends WebViewClient {
         reading=true;
         inspect(page,data->{
             if(worker!=this)return;
-            if(request!=null && request.cancelled()){finish(null);return;}
+            if(Main.isSigningOut(p) || (request!=null && request.cancelled())){finish(null);return;}
             reading=false;
             if(!url.equals(page.getUrl()))return;
             if(!user.equals(handle(p))){finish(null);return;}

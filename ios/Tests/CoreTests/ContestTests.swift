@@ -120,6 +120,48 @@ final class ContestTests: XCTestCase {
         XCTAssertTrue(recovered.contests.isEmpty)
     }
 
+    func testResetOfMissingStoreStartsDisabledWithoutInventedBackup() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = directory.appendingPathComponent("state.json")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LocalStore(fileURL: file)
+        try store.backupAndReset()
+        let state = try XCTUnwrap(store.load())
+        XCTAssertFalse(state.settings.notificationsEnabled)
+        XCTAssertFalse(state.settings.liveActivityEnabled)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["state.json"])
+    }
+
+    func testSemanticallyInvalidSaveDoesNotReplaceLastGoodStore() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = directory.appendingPathComponent("state.json")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = LocalStore(fileURL: file)
+        let round = Contest(id: 1, name: "Valid", startTimeSeconds: 2_000_000_000, durationSeconds: 7200)
+        let previous = StoredState(contests: [round])
+        try store.save(previous)
+        let bytes = try Data(contentsOf: file)
+        let invalid = [[round, round], [Contest(id: 1, name: " ", startTimeSeconds: nil, durationSeconds: 7200)],
+                       [Contest(id: 1, name: "Finished", phase: "FINISHED", startTimeSeconds: nil, durationSeconds: 7200)]]
+        for rows in invalid {
+            XCTAssertThrowsError(try store.save(StoredState(contests: rows)))
+            XCTAssertEqual(try Data(contentsOf: file), bytes)
+            XCTAssertEqual(try store.load(), previous)
+        }
+    }
+
+    func testEmergencyDisablePreservesOrdinaryLivePreferenceWithoutFlags() {
+        let disabled = AppSettings(notificationsEnabled: false, liveActivityEnabled: true)
+        XCTAssertEqual(disabled.applyingEmergencyDisable(notificationsOff: false, liveOff: false), disabled)
+        let enabled = AppSettings(liveActivityEnabled: true)
+        let allOff = enabled.applyingEmergencyDisable(notificationsOff: true, liveOff: false)
+        XCTAssertFalse(allOff.notificationsEnabled)
+        XCTAssertFalse(allOff.liveActivityEnabled)
+        let liveOff = enabled.applyingEmergencyDisable(notificationsOff: false, liveOff: true)
+        XCTAssertTrue(liveOff.notificationsEnabled)
+        XCTAssertFalse(liveOff.liveActivityEnabled)
+    }
+
     func testSettingsAndLocalStoreRoundTrip() throws {
         let file = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

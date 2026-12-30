@@ -90,9 +90,21 @@ final class NotificationPlannerTests: XCTestCase {
         XCTAssertTrue(calendar(zone).isDate(plan[0].fireDate, inSameDayAs: round.startDate!))
         let hours = calendar(zone).component(.hour, from: plan[0].fireDate)
         XCTAssertEqual(hours, 3)
+        XCTAssertEqual(calendar(zone).component(.minute, from: plan[0].fireDate), 30)
         let moved = NotificationPlanner.makePlan(contests: [round], settings: AppSettings(digestHour: 10), now: now,
                                                   calendar: calendar("Europe/Moscow"))
         XCTAssertEqual(moved.last?.fireDate, round.startDate!.addingTimeInterval(-600))
+    }
+
+    func testHalfHourDSTGapMatchesAndroidCivilTimeShift() {
+        let zone = "Australia/Lord_Howe"
+        let now = date(2027, 10, 3, 0, zone: zone)
+        let round = contest(1, date(2027, 10, 3, 19, zone: zone))
+        let settings = AppSettings(reminderMinutes: [30], digestHour: 2, digestMinute: 15)
+        let plan = NotificationPlanner.makePlan(contests: [round], settings: settings,
+                                                 now: now, calendar: calendar(zone))
+        XCTAssertEqual(plan.count, 2)
+        XCTAssertEqual(plan.first?.fireDate, date(2027, 10, 3, 2, 45, zone: zone))
     }
 
     func testLargestConfiguredOffsetSetKeepsNearestSixty() {

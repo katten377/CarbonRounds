@@ -23,8 +23,10 @@ final class RoundsModel: ObservableObject {
     private let emergencyLive = "carbonrounds.emergency.liveOff"
     private func applyEmergencyDisable() {
         let defaults = UserDefaults.standard
-        if defaults.bool(forKey: emergencyNotifications) { settings.notificationsEnabled = false }
-        if !settings.notificationsEnabled || defaults.bool(forKey: emergencyLive) { settings.liveActivityEnabled = false }
+        settings = settings.applyingEmergencyDisable(
+            notificationsOff: defaults.bool(forKey: emergencyNotifications),
+            liveOff: defaults.bool(forKey: emergencyLive)
+        )
     }
     private let scheduler = NotificationScheduler()
     private var lastAttempt: Date?

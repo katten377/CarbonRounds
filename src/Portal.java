@@ -10,11 +10,15 @@ import android.widget.*;
 import static app.carbon.rounds.Account.*;
 
 public class Portal extends Activity {
+    // A closing Portal may remain alive briefly after Activity.finish().
+    // Cookie deletion must not start while that WebView can still write cookies.
+    private static int openWebViews, openPortals;
+    static boolean hasOpenWebView(){return openWebViews>0;}
     WebView page;
     TextView title;
     int accent;
     SharedPreferences p;
-    boolean login, pending, dark;
+    boolean login, pending, dark, entered, countedView;
     int navigation;
     int target;
     String formUrl(){return SITE+"/contestRegistration/"+target;}
@@ -52,6 +56,13 @@ public class Portal extends Activity {
     public void onCreate(Bundle state) {
         setTheme(Wake.dark(this)?R.style.CarbonRoundsDark:R.style.CarbonRoundsLight);
         super.onCreate(state);
+        // Notification actions can open this Activity without passing through Main.
+        // Never create a WebView against the session that is being deleted.
+        if(Main.isSigningOut(this)){
+            Toast.makeText(this,"Сначала завершите выход из Codeforces в Carbon Rounds.",Toast.LENGTH_SHORT).show();
+            super.finish();return;
+        }
+        entered=true;openPortals++;
         visible=true;
         if(worker!=null)worker.finish(null);
         p=Wake.prefs(this);
@@ -130,6 +141,7 @@ public class Portal extends Activity {
                     }else if((login||pending) && ("/".equals(path)||path.startsWith("/profile/")))w.loadUrl(LIST);
                 }
             });
+            openWebViews++;countedView=true;
             page.setAlpha(0f);
             page.setBackgroundColor(bg);
             root.addView(page,new LinearLayout.LayoutParams(-1,0,1));
@@ -140,22 +152,44 @@ public class Portal extends Activity {
         }
     }
     protected void onDestroy(){
-        if(page!=null){
-            page.stopLoading();
-            if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);
-            page.destroy();
+        boolean closedPortal=entered;
+        try{
+            if(page!=null){
+                try{page.stopLoading();}finally{
+                    try{if(page.getParent() instanceof ViewGroup)((ViewGroup)page.getParent()).removeView(page);}
+                    finally{page.destroy();}
+                }
+            }
+        }finally{
+            if(countedView){openWebViews--;countedView=false;}
+            if(entered){
+                openPortals--;entered=false;
+                visible=openPortals>0;
+            }
+            super.onDestroy();
+            if(closedPortal && !visible && !hasOpenWebView())Main.onPortalClosed();
         }
-        visible=false;
-        super.onDestroy();
     }
-    protected void onResume(){super.onResume();visible=true;}
+    protected void onResume(){
+        super.onResume();
+        if(!entered || isFinishing())return;
+        if(Main.isSigningOut(this)){super.finish();return;}
+        visible=true;
+    }
     protected void onPause(){
         if(page!=null)CookieManager.getInstance().flush();
         super.onPause();
     }
     public void finish(){
-        visible=false;
-        Wake.prefs(this).edit().putBoolean("recheck",true).putBoolean("fromCard",target>0).apply();
+        // Keep the interactive gate held through WebView destruction. Another Portal
+        // may also be open; finishing either one must not permit a hidden sync.
+        if(entered && !Main.isSigningOut(this)){
+            SharedPreferences prefs=Wake.prefs(this);
+            // Multiple Portals can close before Main consumes the queued recheck.
+            // Preserve a card-origin request only while that same recheck remains pending.
+            boolean fromCard=target>0 || (prefs.getBoolean("recheck",false) && prefs.getBoolean("fromCard",false));
+            prefs.edit().putBoolean("recheck",true).putBoolean("fromCard",fromCard).apply();
+        }
         super.finish();
     }
 }

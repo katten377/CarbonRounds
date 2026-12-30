@@ -54,11 +54,20 @@ public class Sync extends JobService {
     }
     static List<Plan.Round> parse(JSONArray data) throws JSONException {
         Map<Integer,Plan.Round> seen=new HashMap<>();
+        Map<Integer,String> phases=new HashMap<>();
         for(int i=0;i<data.length();i++) {
             JSONObject o=data.getJSONObject(i);
             Object rawPhase=o.get("phase");
             if(!(rawPhase instanceof String))throw new JSONException("Invalid phase");
             String phase=(String)rawPhase;
+            // History may omit metadata, but a valid contest ID cannot be in
+            // two different phases in the same response.
+            if(o.has("id")){
+                long n=integer(o,"id");
+                if(n<=0 || n>Integer.MAX_VALUE)throw new JSONException("Invalid contest ID");
+                String previous=phases.putIfAbsent((int)n,phase);
+                if(previous!=null && !previous.equals(phase))throw new JSONException("Conflicting contest phase "+n);
+            }
             switch(phase) {
                 case "CODING": case "PENDING_SYSTEM_TEST": case "SYSTEM_TEST": case "FINISHED": continue;
                 case "BEFORE": break;
@@ -134,6 +143,29 @@ public class Sync extends JobService {
         int status=conn.getResponseCode();
         if(status!=HttpURLConnection.HTTP_OK)throw new IOException("HTTP "+status);
     }
+    @SuppressWarnings("unchecked")
+    private static void restore(SharedPreferences.Editor editor,String key,Object value){
+        if(value instanceof String)editor.putString(key,(String)value);
+        else if(value instanceof Long)editor.putLong(key,(Long)value);
+        else if(value instanceof Integer)editor.putInt(key,(Integer)value);
+        else if(value instanceof Boolean)editor.putBoolean(key,(Boolean)value);
+        else if(value instanceof Float)editor.putFloat(key,(Float)value);
+        else if(value instanceof Set)editor.putStringSet(key,(Set<String>)value);
+        else editor.remove(key);
+    }
+    static void saveSchedule(SharedPreferences p,String rows,long now) throws IOException {
+        synchronized(Wake.class){
+            Map<String,?> previous=p.getAll();
+            if(p.edit().putString("list",rows).putLong("updated",now).putBoolean("offline",false).commit())return;
+            // commit() updates the in-memory map before attempting the disk write.
+            // Restore the previous snapshot before reminder reconciliation can read it.
+            SharedPreferences.Editor rollback=p.edit().putBoolean("offline",true);
+            restore(rollback,"list",previous.get("list"));
+            restore(rollback,"updated",previous.get("updated"));
+            rollback.commit();
+            throw new IOException("Schedule save failed");
+        }
+    }
     static void load(Context context,Runnable done){load(context,new Request(),done);}
     private static void load(Context context,Request request,Runnable done) {
         Context c=context.getApplicationContext();
@@ -155,10 +187,7 @@ public class Sync extends JobService {
                 JSONArray rows=read(conn.getInputStream());
                 synchronized(request) {
                     if(request.cancelled())return;
-                    synchronized(Wake.class) {
-                        if(!p.edit().putString("list",rows.toString()).putLong("updated",System.currentTimeMillis())
-                           .putBoolean("offline",false).commit()) throw new IOException("Schedule save failed");
-                    }
+                    saveSchedule(p,rows.toString(),System.currentTimeMillis());
                 }
                 request.detach(conn);conn.disconnect();conn=null;
                 // The cache and its alarms must move forward together even if the
@@ -196,7 +225,9 @@ public class Sync extends JobService {
         load(this,request,()->ui.post(()->{
             if(jobs.get(params.getJobId())!=request||request.cancelled())return;
             jobs.remove(params.getJobId());
-            jobFinished(params,Wake.prefs(this).getBoolean("offline",false));
+            boolean retry=true;
+            try{retry=Wake.prefs(this).getBoolean("offline",false);}catch(ClassCastException ignored){}
+            jobFinished(params,retry);
         }));
         return true;
     }

@@ -45,6 +45,29 @@ public enum NotificationPlanner {
                                      date.year ?? 0, date.month ?? 0, date.day ?? 0)
     }
 
+    /// Match Android's LocalDateTime.atZone: shift a nonexistent civil time
+    /// by the actual gap length, including half-hour transitions. Foundation's
+    /// .nextTime alone chooses the first existing instant instead (e.g. 03:00).
+    private static func digestFire(day: Date, hour: Int, minute: Int, calendar: Calendar) -> Date? {
+        guard let first = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day,
+                                        matchingPolicy: .nextTime, repeatedTimePolicy: .first,
+                                        direction: .forward),
+              calendar.isDate(first, inSameDayAs: day) else { return nil }
+        let zone = calendar.timeZone
+        let gap = zone.secondsFromGMT(for: first) - zone.secondsFromGMT(for: first.addingTimeInterval(-1))
+        if gap > 0 {
+            let actual = calendar.component(.hour, from: first) * 3600
+                + calendar.component(.minute, from: first) * 60 + calendar.component(.second, from: first)
+            let requested = hour * 3600 + minute * 60
+            let gapStart = actual - gap
+            if requested >= gapStart && requested < actual {
+                let shifted = first.addingTimeInterval(TimeInterval(requested - gapStart))
+                return calendar.isDate(shifted, inSameDayAs: day) ? shifted : nil
+            }
+        }
+        return first
+    }
+
 
     /// Creates only future, one-shot notifications, never a repeating empty digest.
     /// No retroactive catch-up alerts: iOS may have already delivered a notification while
@@ -117,13 +140,8 @@ public enum NotificationPlanner {
         }
 
         for (day, contests) in byDay {
-            // nextTime handles nonexistent wall-clock times on DST transitions.
-            guard let fire = calendar.date(bySettingHour: settings.digestHour,
-                                           minute: settings.digestMinute, second: 0, of: day,
-                                           matchingPolicy: .nextTime,
-                                           repeatedTimePolicy: .first,
-                                           direction: .forward),
-                  calendar.isDate(fire, inSameDayAs: day), fire > now else { continue }
+            guard let fire = digestFire(day: day, hour: settings.digestHour, minute: settings.digestMinute,
+                                        calendar: calendar), fire > now else { continue }
             let id = digestID(day: day, calendar: calendar)
             guard !alreadyDelivered.contains(id) else { continue }
             let laterRounds = contests.filter { ($0.startDate ?? .distantPast) > fire }

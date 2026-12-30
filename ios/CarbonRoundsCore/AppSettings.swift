@@ -64,6 +64,16 @@ public struct AppSettings: Codable, Equatable, Sendable {
         result.skippedIDs = Set(skippedIDs.filter { $0 > 0 })
         return result
     }
+
+    /// Honor explicit emergency-off flags if persisting settings failed. An
+    /// ordinary disabled notification master need not discard the Live Activity
+    /// preference the user may intend to retain when re-enabling notifications.
+    public func applyingEmergencyDisable(notificationsOff: Bool, liveOff: Bool) -> Self {
+        var result = self
+        if notificationsOff { result.notificationsEnabled = false }
+        if notificationsOff || liveOff { result.liveActivityEnabled = false }
+        return result
+    }
 }
 
 public struct StoredState: Codable, Equatable, Sendable {
@@ -82,6 +92,7 @@ public struct StoredState: Codable, Equatable, Sendable {
 /// One compact, atomically replaced file. No Google account, calendar integration or credentials.
 public struct LocalStore: Sendable {
     public let fileURL: URL
+    private static let maximumBytes = 32 * 1024 * 1024
 
     public init(fileURL: URL? = nil) {
         self.fileURL = fileURL ?? URL.applicationSupportDirectory
@@ -94,10 +105,13 @@ public struct LocalStore: Sendable {
         do { file = try FileHandle(forReadingFrom: fileURL) }
         catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile { return nil }
         defer { try? file.close() }
-        let limit = 32 * 1024 * 1024
-        let bytes = try file.read(upToCount: limit + 1) ?? Data()
-        guard bytes.count <= limit else { throw CocoaError(.fileReadCorruptFile) }
-        var state = try JSONDecoder().decode(StoredState.self, from: bytes)
+        let bytes = try file.read(upToCount: Self.maximumBytes + 1) ?? Data()
+        guard bytes.count <= Self.maximumBytes else { throw CocoaError(.fileReadCorruptFile) }
+        return try Self.validated(JSONDecoder().decode(StoredState.self, from: bytes))
+    }
+
+    private static func validated(_ input: StoredState) throws -> StoredState {
+        var state = input
         var ids = Set<Int>()
         guard state.contests.allSatisfy({ contest in
             contest.id > 0 && contest.durationSeconds > 0 && contest.phase == "BEFORE" &&
@@ -111,11 +125,21 @@ public struct LocalStore: Sendable {
 
     /// Called only from the user's explicit recovery action; preserve the unreadable file.
     public func backupAndReset() throws {
-        if FileManager.default.fileExists(atPath: fileURL.path) {
-            let backup = fileURL.deletingLastPathComponent()
-                .appendingPathComponent("state.corrupt.\(UUID().uuidString).json")
-            try FileManager.default.copyItem(at: fileURL, to: backup)
+        let manager = FileManager.default
+        let backup = fileURL.deletingLastPathComponent()
+            .appendingPathComponent("state.corrupt.\(UUID().uuidString).json")
+        let sourceExists: Bool
+        do {
+            _ = try manager.attributesOfItem(atPath: fileURL.path)
+            sourceExists = true
+        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+            // A genuinely missing source needs no backup. Permission and other
+            // failures must propagate instead of overwriting an unreadable file.
+            sourceExists = false
         }
+        // Do not catch errors from copying: once a source is known to exist,
+        // even a failed destination lookup must prevent resetting it.
+        if sourceExists { try manager.copyItem(at: fileURL, to: backup) }
         var preferences = AppSettings()
         preferences.notificationsEnabled = false
         preferences.liveActivityEnabled = false
@@ -123,14 +147,13 @@ public struct LocalStore: Sendable {
     }
 
     public func save(_ state: StoredState) throws {
-        var state = state
-        state.settings = state.settings.normalized()
+        let state = try Self.validated(state)
         let directory = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let bytes = try encoder.encode(state)
-        guard bytes.count <= 32 * 1024 * 1024 else { throw CocoaError(.fileWriteOutOfSpace) }
+        guard bytes.count <= Self.maximumBytes else { throw CocoaError(.fileWriteOutOfSpace) }
         try bytes.write(to: fileURL, options: [.atomic])
     }
 }

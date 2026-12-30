@@ -1,4 +1,4 @@
-﻿param($Browser="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+param($Browser="C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 $ErrorActionPreference='Stop'
 $tmp=Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item $tmp -ItemType Directory|Out-Null
@@ -14,5 +14,5 @@ if(!(Test-Path "$tmp\result.txt") -or !(Get-Item "$tmp\result.txt").Length){
     throw "Edge did not return the DOM (exit $($p.ExitCode)). See $tmp\stderr.txt"
 }
 $result=[regex]::Match((Get-Content "$tmp\result.txt" -Raw),'<output>(.*?)</output>').Groups[1].Value
-if(!$result.StartsWith('PASS')){Get-Content "$tmp\stderr.txt" -Tail 4;throw "DOM test: $result"}
+if($result -ne 'PASS 1142'){Get-Content "$tmp\stderr.txt" -Tail 4;throw "DOM test: $result"}
 Write-Output $result

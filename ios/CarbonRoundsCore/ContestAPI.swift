@@ -25,13 +25,13 @@ public enum ContestAPIError: Error, LocalizedError, Equatable, Sendable {
     }
 }
 
-private final class CodeforcesRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+final class CodeforcesRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
                     completionHandler: @escaping (URLRequest?) -> Void) {
-        // Public schedule access must not send requests to unexpected tracking/redirect hosts.
-        // Do not follow a downgrade or altered endpoint.
-        completionHandler(request.url == ContestAPI.endpoint ? request : nil)
+        // A schedule request is one read of the exact API endpoint. Do not follow
+        // any redirect, including a self-redirect that would bypass rate limiting.
+        completionHandler(nil)
     }
 }
 /// Anonymous, read-only exchange with the official Codeforces API. No stored cookies,
@@ -116,7 +116,7 @@ public actor ContestAPI {
     private nonisolated static func validate(_ response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse,
               http.url == endpoint else { throw ContestAPIError.invalidResponse }
-        guard (200...299).contains(http.statusCode) else {
+        guard http.statusCode == 200 else {
             throw ContestAPIError.httpStatus(http.statusCode)
         }
     }
@@ -128,15 +128,27 @@ public actor ContestAPI {
 
     private struct Row: Decodable {
         let contest: Contest?
-        enum CodingKeys: String, CodingKey { case phase }
+        let historicalID: Int?
+        enum CodingKeys: String, CodingKey { case phase, id }
         init(from decoder: Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             let phase = try container.decode(String.self, forKey: .phase)
             switch phase {
             case "BEFORE":
                 contest = try Contest(from: decoder)
+                historicalID = nil
             case "CODING", "PENDING_SYSTEM_TEST", "SYSTEM_TEST", "FINISHED":
                 contest = nil
+                // Historical rows do not need the full Contest schema. An
+                // absent ID is acceptable, but an explicitly malformed ID is not.
+                if container.contains(.id) {
+                    guard let id = try? container.decode(Int.self, forKey: .id), id > 0 else {
+                        throw ContestAPIError.invalidResponse
+                    }
+                    historicalID = id
+                } else {
+                    historicalID = nil
+                }
             default:
                 throw ContestAPIError.invalidResponse
             }
@@ -151,7 +163,13 @@ public actor ContestAPI {
         guard reply.status == "OK" else { throw ContestAPIError.apiFailure }
         guard let rows = reply.result, !rows.isEmpty else { throw ContestAPIError.emptyHistory }
         var entries: [Int: Contest] = [:]
+        var historicalIDs = Set<Int>()
         for row in rows {
+            if let id = row.historicalID {
+                guard entries[id] == nil else { throw ContestAPIError.duplicateContest(id) }
+                historicalIDs.insert(id)
+                continue
+            }
             guard let contest = row.contest else { continue }
             guard contest.id > 0, contest.durationSeconds > 0,
                   !contest.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -159,6 +177,9 @@ public actor ContestAPI {
                   !contest.type.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   contest.startTimeSeconds == nil || contest.startDate != nil else {
                 throw ContestAPIError.invalidContest(contest.id)
+            }
+            guard !historicalIDs.contains(contest.id) else {
+                throw ContestAPIError.duplicateContest(contest.id)
             }
             if let existing = entries[contest.id], existing != contest {
                 throw ContestAPIError.duplicateContest(contest.id)

@@ -1000,11 +1000,12 @@
   & table.problems tr:not(.header):not(.accepted-problem):not(.rejected-problem):hover > td {
     background:#30353b!important;
   }
-  & tr.accepted-problem {--cc-tint:var(--positive);--cc-rule:#50685d}
-  & tr.rejected-problem {--cc-tint:var(--negative);--cc-rule:#715454}
-  & tr:is(.accepted-problem,.rejected-problem) {
-    --cc-share:8%;
+  & tr.accepted-problem {--cc-tint:var(--positive);--cc-rule:#50685d;--cc-share:14%}
+  & tr.rejected-problem {
+    --cc-tint:var(--negative);--cc-rule:#715454;--cc-share:8%;
     &:nth-child(even) {--cc-share:14%}
+  }
+  & tr:is(.accepted-problem,.rejected-problem) {
     &:hover {--cc-share:21%}
     & > td {
       background:color-mix(in srgb,var(--cc-tint) var(--cc-share),var(--paper))!important;
@@ -1130,4 +1131,44 @@
   & table[data-fx-score=grid] tr[data-fx-score=plus] > td:last-child {color:var(--positive)!important}
   & table[data-fx-score=grid] tr[data-fx-score=minus] > td:last-child {color:var(--negative)!important}
   & [data-fx-score=note] {display:block;text-align:left!important;color:var(--quiet)!important;background:var(--deep)!important;font:12px/1.45 var(--ui-font)!important;white-space:normal!important;margin:0!important;padding:9px 13px!important}
+}
+
+/* Distinguish links embedded in prose without changing navigation or controls. */
+:root[data-flux-theme] :is(.ttypography,.problem-statement) :is(p,li) a:any-link:not(:where(table a,nav a,.fx-site-nav a,.second-level-menu a,.menu-list a,button a,[role=button],.button,.btn,.red-link,.input-output-copier,.source-copier,[style*="background" i])){
+  text-decoration:underline!important;
+  text-underline-offset:.15em;
+}
+
+/* Match the native green contest announcement with readable dark link text. */
+:root[data-flux-theme] .alert.alert-success a:any-link {
+  color: #26532d !important;
+  font-weight: 600;
+  text-decoration: underline !important;
+  text-underline-offset: .15em;
+}
+:root[data-flux-theme] .alert.alert-success a:is(:hover, :focus-visible) {
+  color: #17381c !important;
+}
+
+/* Repair explicit black prose, not authored backgrounds, code, math or ranks.
+   Match complete color values so #0000ff and background-color stay untouched. */
+:root[data-flux-theme=dark] :is(.ttypography,.topic > .content,.problem-statement)
+:is(span,font):is(
+  font:is([color="black" i],[color="#000" i],[color="#000000" i]):not([style*="color" i]),
+  :is(
+    [style="color:black" i],[style^="color:black;" i],[style="color: black" i],[style^="color: black;" i],
+    [style="color:#000" i],[style^="color:#000;" i],[style="color: #000" i],[style^="color: #000;" i],
+    [style="color:#000000" i],[style^="color:#000000;" i],[style="color: #000000" i],[style^="color: #000000;" i],
+    [style="color:rgb(0,0,0)" i],[style^="color:rgb(0,0,0);" i],[style="color: rgb(0, 0, 0)" i],[style^="color: rgb(0, 0, 0);" i]
+  ):not([style*=";color:" i],[style*="; color:" i]),
+  [style$="; color: black;" i],[style$="; color:#000;" i],
+  [style$="; color: #000;" i],[style$="; color: #000000;" i],
+  [style$="; color: rgb(0, 0, 0);" i]
+):not(:where(
+  [style*="background" i],[bgcolor],mark,.rated-user,[class*="user-"],.legendary-user-first-letter,
+  :is([style*="background" i],[bgcolor],mark,pre,code,kbd,samp,.source-code,.prettyprint,
+      svg,math,.MathJax,.MathJax_SVG,mjx-container,.katex,.rated-user,[class*="user-"],
+      .legendary-user-first-letter) *
+)){
+  color:var(--text)!important;
 }

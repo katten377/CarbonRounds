@@ -75,6 +75,23 @@ public class Wake extends BroadcastReceiver {
         if(Account.joined(prefs(c),r.id))return "Открыть тур";
         return state==Registration.State.OPEN?"Регистрация":state==Registration.State.UNKNOWN?"Проверить на сайте":"Открыть тур";
     }
+    // A registration action may change between ordinary reminder/countdown alarms.
+    // Wake once at the cached boundary, not repeatedly for an expired/unknown status.
+    static long registrationNext(SharedPreferences p,List<Round> rounds,Set<String> skip,long now) {
+        long fetched;
+        try{fetched=p.getLong("regAt",0);}catch(ClassCastException e){return Long.MAX_VALUE;}
+        if(fetched<=0 || fetched>now || now-fetched>Registration.TTL)return Long.MAX_VALUE;
+        // Registration.state considers age == TTL fresh; the first stale instant is TTL + 1 ms.
+        long expires=fetched<=Long.MAX_VALUE-Registration.TTL-1?fetched+Registration.TTL+1:Long.MAX_VALUE;
+        long next=Long.MAX_VALUE;
+        for(Round r:rounds) {
+            if(r.start<=now || skip.contains(""+r.id) || Registration.state(p,r,now)==Registration.State.UNKNOWN)continue;
+            long until=Registration.until(p,r);
+            if(until>now && until<r.start)next=Math.min(next,until);
+            if(expires>now && expires<r.start)next=Math.min(next,expires);
+        }
+        return next;
+    }
     static String notificationTitle(Round r) {
         return r.name.codePointCount(0,r.name.length())>180?r.name.substring(0,r.name.offsetByCodePoints(0,179))+"…":r.name;
     }
@@ -186,7 +203,7 @@ public class Wake extends BroadcastReceiver {
             return; // A damaged cache is not proof that all contests were cancelled.
         }
         Plan plan=new Plan(rounds,skip,sent,safeIntervals(p),safeMorning(p),zone,now,true);
-        alarm(c,plan.next);
+        alarm(c,Math.min(plan.next,allowed(c)?registrationNext(p,rounds,skip,now):Long.MAX_VALUE));
         if(!allowed(c)){Island.stop(c);return;}
         Set<String> live=new HashSet<>(), shown=new HashSet<>();
         Map<String,Round> roundsByKey=new HashMap<>();

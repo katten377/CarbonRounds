@@ -98,6 +98,67 @@ for(const width of [320,360,392,412,480,768,1024]){
  }
  frame.remove();
 }
+// Problem rows must retain the same green at either stripe parity.
+// Exercise the same theme.js(CSS, theme, accent) entry point as CarbonStyle.
+const problemTable = klass => `<div class="datatable"><table class="${klass}"><tbody>
+<tr class="header"><th>ID</th><th>Problem</th></tr>
+<tr class="accepted-problem" id="ac-even"><td class="dark">A</td><td class="dark">Solved</td></tr>
+<tr class="accepted-problem" id="ac-odd"><td>B</td><td>Solved</td></tr>
+<tr id="plain-even"><td class="dark">C</td><td class="dark">Unsolved</td></tr>
+<tr id="plain-odd"><td>D</td><td>Unsolved</td></tr>
+<tr class="rejected-problem" id="wa-even"><td class="dark">E</td><td class="dark">Attempted</td></tr>
+<tr class="rejected-problem" id="wa-odd"><td>F</td><td>Attempted</td></tr>
+</tbody></table></div><i id="row-reference"></i>`;
+for (const width of [360,1280]) {
+ const frame=document.createElement('iframe');
+ frame.width=width;frame.height=600;document.body.append(frame);
+ const d=frame.contentDocument,url=new URL('https://codeforces.com/problemset');
+ const apply=forPage(url,d),color=el=>frame.contentWindow.getComputedStyle(el).backgroundColor;
+ for (const [section,klass] of [['/problemset','problems'],['/contest/42','problems'],['/gym/42','problems'],['/group/demo/contest/42','']]) {
+   url.pathname=section;
+   d.body.innerHTML=problemTable(klass);
+   for (const mode of ['dark','light']) for (const accent of Object.keys(palettes[mode])) {
+     apply(css,mode,accent);
+     const ref=d.querySelector('#row-reference');
+     const expected=expression=>{ref.style.backgroundColor=expression;return color(ref)};
+     const green=expected(`color-mix(in srgb,var(--positive) ${mode==='dark'?14:11}%,var(--paper))`);
+     const red=expected(`color-mix(in srgb,var(--negative) ${mode==='dark'?14:11}%,var(--paper))`);
+     const paleRed=expected(`color-mix(in srgb,var(--negative) ${mode==='dark'?8:11}%,var(--paper))`);
+     const paper=expected('var(--paper)'),stripe=expected(mode==='dark'?'var(--stripe)':'var(--paper)');
+     for(const [id,want] of [['ac-even',green],['ac-odd',green],['plain-even',stripe],['plain-odd',paper],['wa-even',red],['wa-odd',paleRed]])
+       for(const cell of d.querySelectorAll('#'+id+' > td'))check(color(cell)===want);
+   }
+ }
+ frame.remove();
+}
+// CarbonCode parity: readable prose and announcement links, without recoloring authored content.
+for (const width of [360,1280]) {
+ const frame=document.createElement('iframe');
+ frame.width=width;frame.height=600;document.body.append(frame);
+ const d=frame.contentDocument,url=new URL('https://codeforces.com/blog/entry/42');
+ const apply=forPage(url,d),style=id=>frame.contentWindow.getComputedStyle(d.getElementById(id));
+ d.body.innerHTML=`<div class="topic"><div class="content"><div class="ttypography"><p>
+ <span id="plain-black" style="color: #000">Explicit black</span>
+ <font id="legacy-black" color="#000000">Legacy black</font>
+ <span id="authored-blue" style="color: #0000ff">Blue text</span>
+ <span id="authored-background" style="color: #000; background: #fff">Black on white</span>
+ <a id="prose-link" href="/contest/42">Link in prose</a>
+ <a id="control-link" class="button" href="/contest/42">Button</a></p></div></div></div>
+ <div class="alert alert-success" style="background: #dff0d8"><a id="announcement-link" href="/contest/42">Contest announcement</a></div>`;
+ for(const mode of ['dark','light']) {
+   apply(css,mode,'amber');
+   const black=mode==='dark'?'rgb(216, 218, 222)':'rgb(0, 0, 0)';
+   check(style('plain-black').color===black);
+   check(style('legacy-black').color===black);
+   check(style('authored-blue').color==='rgb(0, 0, 255)');
+   check(style('authored-background').color==='rgb(0, 0, 0)');
+   check(style('prose-link').textDecorationLine==='underline');
+   check(style('control-link').textDecorationLine==='none');
+   check(style('announcement-link').color==='rgb(38, 83, 45)');
+   check(style('announcement-link').textDecorationLine==='underline');
+ }
+ frame.remove();
+}
 const team=form.querySelectorAll('input')[1];
 team.checked=true;
 check(inspect()===null && team.checked && count===0);
