@@ -1176,3 +1176,42 @@
 )){
   color:var(--text)!important;
 }
+/* Native private-message history has its own white panel. Theme only the
+   generated container, preserving the author's inline message formatting. */
+:root[data-flux-theme=dark] #facebox .talk-content div[id^="history-text-content"] {
+  background-color: var(--paper) !important;
+  color: var(--text) !important;
+  border-color: var(--stroke) !important;
+}
+/* Remove the native light text shadow from the message rules only. */
+:root[data-flux-theme] #facebox:has(.send-talk-form) .alert.alert-success,
+:root[data-flux-theme] #facebox:has(.send-talk-form) .alert.alert-success * {
+  text-shadow: none !important;
+}
+/* The native jQuery message editor uses a light wrapper and separate iframe. */
+:root[data-flux-theme=dark] #facebox .send-talk-form div.wysiwyg {
+  background: var(--paper) !important;
+  border-color: var(--stroke) !important;
+}
+:root[data-flux-theme=dark] #facebox .send-talk-form div.wysiwyg > iframe {
+  background: var(--paper) !important;
+  border-color: var(--stroke) !important;
+  box-shadow: none !important;
+}
+:root[data-flux-theme=dark] #facebox .send-talk-form div.wysiwyg ul.toolbar {
+  background: var(--raised) !important;
+  border-color: var(--stroke) !important;
+}
+:root[data-flux-theme=dark] #facebox .send-talk-form div.wysiwyg ul.toolbar li {
+  filter: invert(1) hue-rotate(180deg);
+  border-color: transparent;
+}
+:root[data-flux-theme=dark] #facebox .send-talk-form div.wysiwyg ul.toolbar li:is(.active,.wysiwyg-button-hover) {
+  border-color: #777;
+}
+
+/* Auxiliary public-API progress only while the native verdict waits. */
+:root[data-flux-theme] td.status-verdict-cell[waiting="true"][data-cc-api-progress]::after{
+  content:attr(data-cc-api-progress);display:block;font-size:.72em;line-height:1.25;
+  color:var(--quiet);white-space:normal;overflow-wrap:anywhere;pointer-events:none;
+}

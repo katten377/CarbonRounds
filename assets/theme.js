@@ -27,6 +27,38 @@
     }
   }
   const shell=document.querySelector('#body');
+  // The native blog listing heading has inline black !important. Adapt only
+  // that same-origin linked header in dark mode, never the authored article.
+  // CarbonStyle injects on both commit and finish, so keep one owned style
+  // snapshot per document and restore it on light mode or a changed heading.
+  const blogKey=Symbol.for('CarbonRounds.blogHeading');
+  const blogPath=location.pathname.match(/^\/blog\/([^/]+)(?:\/page\/\d+)?\/?$/i);
+  const blogHome=blogPath?('/blog/'+blogPath[1]).toLowerCase():null;
+  const blogHeading=mode==='dark'&&blogHome&&shell?
+    [...shell.querySelectorAll('#pageContent > div > div > h3 > a[href]')].find(a=>
+      a.origin===location.origin && a.pathname.replace(/\/$/,'').toLowerCase()===blogHome &&
+      !a.closest('.topic,.ttypography')):null;
+  const ownsBlogColor=state=>state.heading.style.getPropertyValue('color')==='var(--text)' &&
+    state.heading.style.getPropertyPriority('color')==='important';
+  const previousBlog=root[blogKey];
+  if(previousBlog && (previousBlog.heading!==blogHeading || !ownsBlogColor(previousBlog))){
+    if(ownsBlogColor(previousBlog)){
+      if(previousBlog.heading.getAttribute('style')===previousBlog.applied)
+        previousBlog.heading.setAttribute('style',previousBlog.style);
+      else previousBlog.heading.style.setProperty('color',previousBlog.color,previousBlog.priority);
+    }
+    delete root[blogKey];
+  }
+  if(blogHeading && !root[blogKey]){
+    const color=blogHeading.style.getPropertyValue('color');
+    const priority=blogHeading.style.getPropertyPriority('color');
+    if(['black','rgb(0, 0, 0)'].includes(color) && priority==='important'){
+      const saved={heading:blogHeading,style:blogHeading.getAttribute('style'),color,priority};
+      blogHeading.style.setProperty('color','var(--text)','important');
+      saved.applied=blogHeading.getAttribute('style');
+      root[blogKey]=saved;
+    }
+  }
   const header=document.querySelector('#header');
   if(shell)shell.dataset.fxShell='on';
   if(header)header.dataset.fxHeader='on';
@@ -79,4 +111,67 @@
     if(cell && /^(?:Registration completed|Registered|Зарегистрирован(?:\(а\)|а)?)(?=\s|$|x)/i.test(cell.innerText.trim()))
       cell.classList.add('cr-joined');
   });
+  // Legacy jquery.wysiwyg writes a separate same-origin document. Only style
+  // the native message composer; head-only CSS never enters body.innerHTML.
+  if(!root.dataset.crMessageEditor) {
+    root.dataset.crMessageEditor='on';
+    const selector='#facebox .send-talk-form div.wysiwyg > iframe';
+    const editors=new Map();
+    const editorCSS=`:root, body { color-scheme: dark; background: #191b1e !important; color: #d8dade !important; }
+body { border-color: #191b1e !important; }
+a:any-link { color: #7cbded; }
+::selection { color: #d8dade; background: #35331e; }`;
+    const dark=()=>root.dataset.fluxTheme==='dark';
+    function localEditor(frame) {
+      const src=(frame.getAttribute('src')||'').trim().toLowerCase();
+      return frame.isConnected && frame.matches(selector) && !frame.hasAttribute('srcdoc') &&
+        (src===''||src==='about:blank'||/^javascript:false;?$/.test(src));
+    }
+    function clear(entry) {
+      entry.style?.remove();
+      entry.style=null;
+    }
+    function apply(frame,entry) {
+      if(!dark()||!localEditor(frame)){clear(entry);return;}
+      let doc;
+      try{doc=frame.contentDocument;}catch{clear(entry);return;}
+      if(!doc?.head){clear(entry);return;}
+      if(entry.style?.isConnected&&entry.style.ownerDocument===doc)return;
+      clear(entry);
+      const style=doc.createElement('style');
+      style.dataset.crEditorStyle='on';
+      style.textContent=editorCSS;
+      doc.head.append(style);
+      entry.style=style;
+    }
+    function sync() {
+      for(const [frame,entry] of editors) {
+        if(!dark()||!localEditor(frame)) {
+          clear(entry);
+          frame.removeEventListener('load',entry.onLoad);
+          editors.delete(frame);
+        }
+      }
+      if(!dark())return;
+      for(const frame of document.querySelectorAll(selector)) {
+        if(!localEditor(frame))continue;
+        let entry=editors.get(frame);
+        if(!entry) {
+          entry={style:null,onLoad:()=>apply(frame,entry)};
+          editors.set(frame,entry);
+          frame.addEventListener('load',entry.onLoad);
+        }
+        apply(frame,entry);
+      }
+    }
+    const relevant=node=>node.nodeType===1&&
+      (node.matches('iframe,div.wysiwyg,#facebox,.send-talk-form')||!!node.querySelector('iframe,div.wysiwyg,#facebox,.send-talk-form'));
+    const observer=new MutationObserver(records=>{
+      if(records.some(record=>record.type==='attributes'?
+        record.target===root||record.target.matches(selector)||editors.has(record.target):
+        [...record.addedNodes,...record.removedNodes].some(relevant)))sync();
+    });
+    observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-flux-theme','src','srcdoc']});
+    sync();
+  }
 })

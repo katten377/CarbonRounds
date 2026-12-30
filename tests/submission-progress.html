@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><html lang="ru"><head></head><body><div id="body"><div id="header"><a href="/"><img alt="Codeforces" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"></a><div class="lang-chooser"><a href="/profile/MyHandle">MyHandle</a><a href="/logout">Logout</a></div></div><div class="menu-box"><ul><li><a href="/contests">Contests</a></li></ul></div>
+<div id="page"><table><tbody><tr data-submission-id="123" data-a="x" partymemberids=";5754859;">
+<td class="id-cell"><a href="/contest/2301/submission/123">123</a></td><td class="status-party-cell" data-participantid="5754859"><a href="/profile/MyHandle">MyHandle</a></td><td data-problemid="8"><a href="/contest/2301/problem/C1">C1</a></td>
+<td class="status-verdict-cell" submissionid="123" partymemberids=";5754859;" waiting="true" title="Native diagnosis"><span class="submissionVerdictWrapper" submissionid="123" contesttype="CF" submissionverdict="TESTING" partymemberids=";5754859;"><a href="/contest/2301/submission/123" class="verdict-waiting">Loading presents <span class="verdict-format-judged">5</span></a></span></td></tr></tbody></table></div></div><output></output>
+<script>
+const locationMock=new URL('https://codeforces.com/submissions/MyHandle?locale=ru&mobile=false');
+const themeSource=THEME_LITERAL, css=CSS_LITERAL, source=PROGRESS_LITERAL;
+new Function('location','css','return ('+themeSource+')(css,"dark","amber")')(locationMock,css);
+const evaluate=new Function('location','action','token','href','owner','arg','return ('+source+')(action,token,href,owner,arg)');
+let token='document-1',hidden=false,clock=0,net=0;
+Object.defineProperty(performance,'now',{value:()=>clock});Object.defineProperty(document,'hidden',{get:()=>hidden});Object.defineProperty(document,'visibilityState',{get:()=>hidden?'hidden':'visible'});
+window.fetch=()=>{net++;throw Error('No page fetch allowed');};
+const invoke=(action,arg=null,override={})=>evaluate(locationMock,action,override.token??token,override.href??locationMock.href,override.owner??'myhandle',arg);
+const probe=()=>invoke('probe'),clear=()=>invoke('clear'),apply=(p,s,override={})=>invoke('apply',{ticket:p.ticket,reply:{status:'ok',rows:[s]}},override);
+const pause=()=>new Promise(r=>setTimeout(r,0)), advance=async n=>{clock+=n;await pause();};
+let cell=document.querySelector('td.status-verdict-cell'),row=cell.closest('tr');const attr='data-cc-api-progress';const marker=()=>cell.getAttribute(attr);
+const sample=(verdict='TESTING',passed=8,testset='TESTS',age=0)=>({id:123,contestId:2301,index:'C1',verdict,testset,passed,created:Date.now()-age});
+function final(){cell.innerHTML='<span class="verdict-accepted">Accepted</span>';cell.setAttribute('waiting','false');}
+function rejudge(){cell.setAttribute('waiting','true');cell.innerHTML='<span class="submissionVerdictWrapper" submissionid="123" contesttype="CF" submissionverdict="SUBMITTED" partymemberids=";5754859;"><span class="verdict-waiting">In queue</span></span>';}
+function testing(n){cell.innerHTML='<span class="verdict-waiting">Testing <span class="verdict-format-judged">'+n+'</span></span>';}
+function number(n){cell.querySelector('.verdict-format-judged').textContent=n;}
+(async()=>{let n=0;const out=document.querySelector('output');const ok=(b,m)=>{if(!b)throw Error(m+' at '+clock+' marker='+marker());n++;};try{
+ const native=cell.querySelector('a.verdict-waiting'),text=cell.textContent,title=cell.title;
+ ok(document.querySelector('.cr-brand')?.textContent==='Codeforces','reduced native header');ok(!document.querySelector('.cc-art-left,.cc-art-right'),'no motivation art injected');
+ ok(probe()===null,'initial native fresh');await advance(2009);ok(probe()===null,'2010 minimum staleness');await advance(1);let p=probe();ok(p?.rows[0].id===123,'stale own submission probe');ok(p.handle==='myhandle'&&p.rows[0].index==='C1','exact owner and problem');
+ apply(p,sample(),{token:'wrong'});ok(marker()===null,'wrong document token ignored');apply({...p,ticket:p.ticket+1},sample());ok(marker()===null,'wrong probe ticket ignored');
+ apply(p,sample());ok(marker()==='API: тесты — пройдено 8','API passed vs native current');ok(cell.textContent===text&&cell.title===title&&cell.querySelector('a.verdict-waiting')===native,'native DOM link and diagnosis intact');ok(getComputedStyle(cell,'::after').content.includes('пройдено 8'),'real CSS progress');
+ number(9);await pause();ok(marker()===null,'native fresh update immediately clears progress');await advance(2010);p=probe();ok(p!==null,'next stale probe');apply(p,sample('TESTING',8));ok(marker()===null,'lower passed count hidden');
+ await advance(2010);p=probe();apply(p,sample('OK',12));ok(marker()==='API: решение принято','final API auxiliary while native waiting');ok(cell.getAttribute('waiting')==='true'&&!cell.querySelector('.verdict-accepted'),'native final not synthesized');number(10);await pause();ok(marker()==='API: решение принято','monotonic intermediate push preserves final');await advance(2010);ok(probe()===null,'API final stops cycle');
+ // The native page can rejudge during pause and keep the same text on resume.
+ const old=cell.firstElementChild;clear();ok(marker()===null,'pause clears hint');cell.setAttribute('waiting','false');cell.innerHTML='<span class="verdict-accepted">Accepted</span>';cell.replaceChildren(old);cell.setAttribute('waiting','true');await advance(2100);ok(probe()===null&&marker()===null,'unobserved final-rejudge never restores cached API final');
+ final();await pause();ok(marker()===null,'native final always wins');rejudge();await pause();await advance(2010);p=probe();ok(p!==null,'observed new SUBMITTED cycle');apply(p,sample('OK',12));ok(marker()===null,'old API final rejected during rejudge');
+ testing(1);await pause();await advance(2010);p=probe();apply(p,sample('TESTING',3,'PRETESTS'));ok(marker()==='API: предтесты — пройдено 3','pretests distinction');await advance(2010);p=probe();apply(p,sample('OK',4,'PRETESTS'));ok(marker()==='API: предтесты пройдены','pretests final is not accepted');
+ final();await pause();rejudge();await pause();await advance(2010);p=probe();final();await pause();apply(p,sample('WRONG_ANSWER',2));ok(marker()===null,'late final response discarded after native completion');
+ rejudge();await pause();clear();hidden=true;await advance(2500);ok(probe()===null,'hidden tab no candidacy');hidden=false;probe();await advance(2010);p=probe();ok(p!==null,'visible can probe');hidden=true;clear();apply(p,sample());ok(marker()===null,'hidden stale response ignored');hidden=false;
+ token='document-2';probe();await advance(2010);p=probe();ok(p!==null,'new document token');invoke('apply',{ticket:p.ticket,reply:{status:'ok',rows:[],blocked:[123]}});await advance(2010);ok(probe()===null,'API scoring/foreign ineligible row stopped');
+ token='document-3';const logout=document.querySelector('.lang-chooser a[href="/logout"]');logout.remove();await advance(2100);ok(probe()===null,'signed-out header');document.querySelector('.lang-chooser').append(logout);row.querySelector('td.status-party-cell a').href='/profile/Other';probe();await advance(2100);ok(probe()===null,'foreign author');row.querySelector('td.status-party-cell a').href='/profile/MyHandle';row.setAttribute('partymemberids',';5754859;999;');probe();await advance(2100);ok(probe()===null,'team denied');row.setAttribute('partymemberids',';5754859;');const dup=row.cloneNode(true);row.after(dup);probe();await advance(2100);ok(probe()===null,'duplicate native id denied');dup.remove();probe();await advance(2010);p=probe();ok(p!==null,'single semicolon-delimited native party');apply(p,sample('TESTING',4));ok(marker()!==null,'progress recovered');
+ await advance(120001);ok(probe()===null&&marker()===null,'lifetime stops and clears hint');const clone=row.cloneNode(true);row.replaceWith(clone);row=clone;cell=row.querySelector('td.status-verdict-cell');await advance(2100);ok(probe()===null,'row replacement cannot restart timeout');
+ locationMock.href='https://codeforces.com/contest/2301/my?locale=ru&mobile=false';token='contest-active';const phase=document.createElement('span');phase.className='contest-state-phase';phase.textContent='Contest is running';document.body.append(phase);probe();await advance(2100);ok(probe()===null,'active contest fails closed');phase.textContent='Contest is over';probe();await advance(2010);ok(probe()!==null,'finished ordinary own contest page');
+ ok(invoke('probe',null,{owner:'foreign'})===null,'native linked account mismatch denied');
+ ok(net===0,'no page fetch or web-origin RPC');out.textContent='PASS '+n;
+}catch(e){out.textContent='FAIL '+e.message;}})();
+</script></body></html>

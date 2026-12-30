@@ -1,0 +1,86 @@
+<!doctype html><meta charset="utf-8"><output>WAIT</output><script>
+const forPage=(location,document)=>THEME_SCRIPT;
+const css=CSS_LITERAL, marker='/* Comment cards in Top Comments and blog threads share the native comment-table. */', out=document.querySelector('output'); let n=0;
+function ok(x,msg){if(!x)throw Error(msg);n++}
+const img=(w,h)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="steelblue"/></svg>');
+const avatar='<div class="avatar"><a href="/profile/Tester"><img src="'+img(80,80)+'" width="80" height="80"></a><div><a class="rated-user user-cyan" href="/profile/Tester">VeryLongRatedTester</a></div></div>';
+const topRating='<div style="position:absolute;right:0;top:0;"><span commentid="100"><span style="color:green;font-weight:bold;">+161</span></span></div>';
+const topMarkup='<div style="margin:3em 1em"><table class="comment-table" id="top"><tr><td style="width:8em">'+avatar+'</td><td style="vertical-align:top;padding-left:1em"><div class="info"><div style="font-size:1rem;padding:.5em 0 0 0">On <a class="rated-user user-cyan" href="/profile/Tester">Tester</a> → <a href="/blog/entry/1#comment-100">An intentionally very long reference to the original blog entry and timestamp</a></div>'+topRating+'</div><div class="ttypography"><p><img id="wide" width="1000" height="300" src="'+img(1000,300)+'"></p><p id="prose">Dear Santa, please make the next year happy for all of us.</p><p><img id="inline-icon" width="16" height="16" src="'+img(16,16)+'"> inline icon <span class="MathJax" style="display:inline-block">x² + y²</span></p></div></td></tr></table></div>';
+function votes(id,kind){
+ const values={green:'+123',red:'-40',gray:'0'};
+ return '<div style="position:absolute;right:0;top:0">&nbsp;<div class="commentVoteFrameHolder"><span class="CommentVoteFrame" commentid="'+id+'"><a href="#" class="vote-for-comment" votedirection="1"><img width="12" height="12" src="'+img(12,12)+'"></a> <span class="commentRating"><span style="color: '+kind+';font-weight:bold;">'+values[kind]+'</span></span> <a href="#" class="vote-for-comment" votedirection="-1"><img width="12" height="12" src="'+img(12,12)+'"></a></span></div></div>';
+}
+function regular(id,kind,body='Short comment.'){
+ const meta='<span class="item"><span class="format-humantime">12 hours ago</span>,</span><span class="item"><a href="#" class="hideComment">hide</a></span><span class="item"><a href="#comment-'+id+'" id="comment-'+id+'">#</a></span><span class="item"><a href="#comment-'+(id-1)+'">^</a></span>';
+ const hidden='<div class="hidden-comment" style="display:none"><table class="comment-table"><tr><td class="left"><div class="avatar"><a class="rated-user user-cyan" href="/profile/Tester">Tester</a></div></td><td class="right"><div class="info"><span class="item"><a href="#" class="showComment">show (+2)</a></span><div style="position:absolute;right:0;top:0"><div class="commentVoteFrameHolder"></div></div></div></td></tr></table></div>';
+ const shown='<div class="shown-comment"><table class="comment-table" commentid="'+id+'"><tr><td class="left"><div class="comment-indent-holder"><div class="comment-no-indent">»</div></div>'+avatar+'</td><td class="right"><div class="info">'+meta+votes(id,kind)+'</div><div class="comment-content"><div class="moveup"><div class="ttypography">'+body+'</div></div></div><div class="reply info"><a href="#">→</a><a href="#reply-'+id+'">Reply</a></div></td></tr></table>';
+ return {head:'<div class="comment" commentid="'+id+'">'+hidden+shown,tail:'</div></div>'}
+}
+const pre='<p>'+('SuperLongUnbrokenWord'.repeat(12))+'</p><pre id="code">'+('x = 1234567890; '.repeat(30))+'</pre><p>Inline <span class="MathJax" id="math-inline" style="display:inline-block">a² + b²</span> math.</p><div class="MathJax_Display" id="math-wide"><span style="display:inline-block;width:900px">long display equation</span></div>';
+let thread=''; for(let i=14;i>=0;i--){const node=regular(200+i,i===0?'red':i===1?'gray':'green',i===0?pre:'Nested reply');thread=node.head+(thread?'<ul class="comment-children"><li>'+thread+'</li></ul>':'')+node.tail;}
+const native='<style>html{font-size:10px}body{margin:0;font:14px Arial,sans-serif}#content{max-width:900px;margin:0 auto}.comment-table{width:100%;margin:.25em;border:1px dashed white;border-collapse:collapse}.comment-table td.left{text-align:center;width:100px;padding:.5em}.comment-table td.right{text-align:left;vertical-align:top;padding:.5em}.comment-table .info{font-size:.8em;color:#b9b9b9;position:relative}.comment-table .info .item{margin-right:.5em}.comment-table .info .item a,.comment-table .reply a{color:#b9b9b9!important}.comment-table .reply{position:relative;top:-1em}.commentVoteFrameHolder{display:inline}.comment-children{list-style:none;padding:0;margin:0}.comment-children li{margin:.1em 0 .25em 4em}.comment-no-indent{display:none}.comment-table .ttypography{font-size:1.3rem;line-height:20px;position:relative;bottom:2px}.rated-user.user-cyan{color:#03a89e}.ttypography p{margin:0 0 .6em}.ttypography pre{white-space:pre}</style>';
+try {
+ const i=css.indexOf(marker), end='/* End comment cards. */',j=css.indexOf(end,i);ok(i>=0&&j>i,'comment block included in WebView assets');
+ const baseCss=css.slice(0,i)+css.slice(j+end.length);
+ for(const width of [320,360,390,412,700,960,1024,1100]){
+  const frame=document.createElement('iframe');frame.width=width;frame.height=700;frame.style.border=0;document.body.append(frame);const d=frame.contentDocument,w=frame.contentWindow,root=d.documentElement;
+  d.head.innerHTML=native;
+  d.body.innerHTML='<div id="body"><div id="header"><div><a href="/"><img alt="Codeforces" src="'+img(100,30)+'"></a></div><div class="lang-chooser"><a href="/profile/Tester">Tester</a></div></div><div class="menu-box"><ul><li><a href="/">Home</a></li><li><a href="/topComments">Top comments</a></li></ul></div><div id="page"><main id="content"><div class="topic" id="article"><div class="ttypography"><p>Independent blog article</p></div></div>'+topMarkup+'<div class="comments">'+thread+'</div></main></div></div>';
+  const url=new URL('https://codeforces.com/topComments'),apply=forPage(url,d);
+  apply(baseCss,'dark','amber');
+  const style=d.getElementById('carbon-rounds-css');delete root.dataset.fluxTheme;
+  const el=id=>d.getElementById(id), cs=x=>w.getComputedStyle(x), rect=x=>x.getBoundingClientRect(), near=(a,b)=>Math.abs(a-b)<1.1;
+  const topCard=el('top'),first=d.querySelector('.shown-comment > .comment-table'),all=()=>[...d.querySelectorAll('table.comment-table')].filter(e=>rect(e).width>0);
+  const meta=topCard.querySelector('.info'),rate=meta.lastElementChild,author=topCard.querySelector('.rated-user'),hide=first.querySelector('.hideComment'),negative=first.querySelector('.commentRating span'),neutral=d.querySelector('[commentid="201"] .shown-comment .commentRating span');
+  const snapshot=()=>JSON.stringify([cs(topCard).border,cs(topCard).backgroundColor,cs(topCard).borderRadius,cs(meta).display,cs(rate).position,cs(author).color,cs(hide).color,cs(negative).color,cs(first.rows[0].cells[0]).padding,cs(d.querySelector('.comment-children>li')).marginLeft,rect(topCard).width,rect(first).width,rect(rate).x,cs(el('article')).backgroundColor]);
+  const checkArticle=()=>JSON.stringify([cs(el('article')).backgroundColor,cs(el('article')).border,cs(el('article')).padding,rect(el('article')).width]);
+  const offBefore=snapshot();
+  style.textContent=css;ok(snapshot()===offBefore,'off unchanged '+width);
+  for(const mode of ['dark','light']){
+   url.pathname='/topComments';apply(css,mode,'amber');
+   ok(!root.classList.contains('cr-form')&&!root.classList.contains('cr-list')&&root.dataset.fluxTheme===mode,'top route not form or contest '+mode+width);
+   url.pathname='/blog/entry/1';apply(css,mode,'amber');
+   ok(!root.classList.contains('cr-form')&&!root.classList.contains('cr-list')&&root.dataset.fluxTheme===mode,'blog route not form or contest '+mode+width);
+   const brand=d.querySelector('.cr-brand'),logo=d.querySelector('.fx-native-logo'),nav=d.querySelector('.fx-site-nav');
+   const headerState=()=>JSON.stringify([cs(brand).display,cs(brand).fontSize,cs(logo).display,cs(nav).display,rect(brand).width]);
+   style.textContent=baseCss;const articleBefore=checkArticle(),authorBefore=cs(author).color,metadataBefore=cs(meta.querySelector('a.rated-user')).color,headerBefore=headerState();style.textContent=css;
+   ok(headerState()===headerBefore&&brand.textContent==='Codeforces'&&cs(logo).display==='none'&&!d.querySelector('.fx-prep')&&d.querySelectorAll('.cr-brand').length===1,'reduced native WebView header preserved '+mode+width);
+   ok(cs(meta.querySelector('a.rated-user')).color===metadataBefore,'top metadata rank unchanged '+mode+width);
+   ok(d.querySelectorAll('#carbon-rounds-css').length===1&&d.querySelector('meta[name=viewport]').content==='width=device-width, initial-scale=1','real theme entrypoint '+mode+width);
+   const stroke=mode==='dark'?'rgb(48, 51, 56)':'rgb(203, 208, 203)',paper=mode==='dark'?'rgb(25, 27, 30)':'rgb(251, 251, 250)',positive=mode==='dark'?'rgb(162, 232, 179)':'rgb(41, 97, 67)',neg=mode==='dark'?'rgb(255, 165, 161)':'rgb(164, 48, 56)',quiet=mode==='dark'?'rgb(182, 187, 195)':'rgb(84, 94, 98)';
+   ok(articleBefore===checkArticle(),'article unchanged '+mode+width);ok(cs(author).color===authorBefore,'rated author untouched '+mode+width);
+   ok(all().length===16,'visible card count '+mode+width);
+   const usable=root.clientWidth;
+   for(const card of all()){
+    const b=rect(card),vote=card.querySelector('.info>div:has([commentid],.commentVoteFrameHolder)'),v=rect(vote);
+    ok(cs(card).borderTopStyle==='solid'&&cs(card).borderTopColor===stroke&&cs(card).borderRadius==='6px'&&cs(card).backgroundColor===paper,'card palette '+mode+width);
+    ok(b.left>=-1&&b.right<=usable+1&&card.scrollWidth<=card.clientWidth+2,'bounded card '+mode+width);
+    ok(b.right-v.right>=7&&v.top-b.top>=7&&v.right<=b.right,'rating inset '+mode+width);
+    ok(rect(card.querySelector('.avatar')).left-b.left>=7,'avatar inset '+mode+width);
+   }
+   ok(root.scrollWidth<=usable+2,'no page overflow '+mode+width);
+   ok(cs(rate.querySelector('[style*="color"]')).color===positive&&cs(negative).color===neg&&cs(neutral).color===quiet,'positive negative neutral '+mode+width);
+   ok(cs(hide).color===quiet&&cs(first.querySelector('.reply a')).color===quiet,'readable controls '+mode+width);
+   ok(rect(el('wide')).right<=rect(topCard).right-5&&rect(el('wide')).width<=rect(topCard).width,'wide image bounded '+mode+width);
+   ok(cs(el('inline-icon')).display==='inline'&&cs(el('math-inline')).display==='inline-block','inline image/math kept '+mode+width);
+   const range=d.createRange();range.setStart(el('prose').firstChild,0);range.setEnd(el('prose').firstChild,11);ok(range.getClientRects().length===1,'short prose fits '+mode+width);
+   ok(el('code').scrollWidth>el('code').clientWidth&&cs(el('code')).overflowX==='auto'&&cs(el('code')).whiteSpace==='pre','code scroll '+mode+width);
+   ok(el('math-wide').scrollWidth>el('math-wide').clientWidth&&cs(el('math-wide')).overflowX==='auto','wide math scroll '+mode+width);
+   let last=-1;for(const c of d.querySelectorAll('.shown-comment > .comment-table')){ok(rect(c).left>=last-.5,'nested indentation monotonic '+mode+width);last=rect(c).left;}
+   ok(rect(d.querySelectorAll('.shown-comment > .comment-table')[1]).left>rect(first).left,'nested indentation present '+mode+width);
+   ok(cs(first.parentElement.previousElementSibling).display==='none','collapsed hidden '+mode+width);
+   let voted=0;const controls=first.querySelectorAll('.vote-for-comment');
+   for(const a of controls){a.addEventListener('click',e=>{e.preventDefault();voted++},{once:true});a.click();}
+   ok(voted===2&&controls[0].getAttribute('votedirection')==='1'&&controls[1].getAttribute('votedirection')==='-1','vote controls intact '+mode+width);
+   ok(el('comment-200').getAttribute('href')==='#comment-200'&&first.querySelector('.reply a:last-child').getAttribute('href')==='#reply-200','anchors/reply unchanged '+mode+width);
+   const hidden=first.parentElement.previousElementSibling,shown=first.parentElement;
+   hide.addEventListener('click',e=>{e.preventDefault();shown.style.display='none';hidden.style.display='block';},{once:true});hide.click();
+   ok(cs(shown).display==='none'&&cs(hidden).display==='block'&&rect(hidden.querySelector('.comment-table')).width>0,'collapse possible '+mode+width);
+   const show=hidden.querySelector('.showComment');show.addEventListener('click',e=>{e.preventDefault();shown.style.display='block';hidden.style.display='none'},{once:true});show.click();
+   ok(cs(shown).display==='block'&&cs(hidden).display==='none','expand possible '+mode+width);
+  }
+  delete root.dataset.fluxTheme;const after=snapshot();style.textContent=baseCss;ok(snapshot()===after,'off restored unchanged '+width);frame.remove();
+ }
+ out.textContent='PASS '+n;
+}catch(e){out.textContent='FAIL '+e.message;}
+</script>

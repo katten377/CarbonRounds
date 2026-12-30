@@ -15,6 +15,7 @@ public class Portal extends Activity {
     private static int openWebViews, openPortals;
     static boolean hasOpenWebView(){return openWebViews>0;}
     WebView page;
+    final PortalProgress progress=new PortalProgress(this);
     TextView title;
     int accent;
     SharedPreferences p;
@@ -111,13 +112,13 @@ public class Portal extends Activity {
                     return req.isForMainFrame()&&!trusted(req.getUrl().toString());
                 }
                 public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){
-                    navigation++;
+                    progress.navigate();navigation++;
                     w.setAlpha(0f);
                     if(!trusted(url))w.stopLoading();
                 }
                 public void onReceivedError(WebView w,WebResourceRequest req,WebResourceError error){
                     if(!req.isForMainFrame()||isFinishing()||isDestroyed())return;
-                    navigation++;
+                    progress.navigate();navigation++;
                     Toast.makeText(Portal.this,"Не удалось загрузить Codeforces. Проверьте соединение.",Toast.LENGTH_LONG).show();
                     finish();
                 }
@@ -131,7 +132,9 @@ public class Portal extends Activity {
                         if(isDestroyed()||isFinishing()||token!=navigation)return;
                         w.postVisualStateCallback(token,new WebView.VisualStateCallback(){
                             public void onComplete(long id){
-                                if(!isDestroyed()&&id==navigation&&url.equals(w.getUrl()))w.setAlpha(1f);
+                                if(!isDestroyed()&&id==navigation&&url.equals(w.getUrl())){
+                                    w.setAlpha(1f);progress.document(w,url,token);
+                                }
                             }
                         });
                     });
@@ -157,6 +160,7 @@ public class Portal extends Activity {
         }
     }
     protected void onDestroy(){
+        progress.finish();
         boolean closedPortal=entered;
         try{
             if(page!=null){
@@ -179,13 +183,18 @@ public class Portal extends Activity {
         super.onResume();
         if(!entered || isFinishing())return;
         if(Main.isSigningOut(this)){super.finish();return;}
-        visible=true;
+        visible=true;progress.resume();
+    }
+    public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);progress.focus(focused);
     }
     protected void onPause(){
+        progress.pause();
         if(page!=null)CookieManager.getInstance().flush();
         super.onPause();
     }
     public void finish(){
+        progress.finish();
         // Keep the interactive gate held through WebView destruction. Another Portal
         // may also be open; finishing either one must not permit a hidden sync.
         if(entered && !Main.isSigningOut(this)){

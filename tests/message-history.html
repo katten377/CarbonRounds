@@ -1,0 +1,176 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarbonRounds native-shaped message dialogue fixture</title>
+<style>
+/* Native-shaped synthetic dialogue only. No actual user messages or site content. */
+body{margin:0}
+#facebox{position:absolute;left:100px;top:100px;width:740px}
+#facebox .popup{width:740px}
+#facebox .content{display:table;width:740px;box-sizing:border-box;padding:10px}
+.send-talk-form{width:700px}
+.talk-content div[id^="history-text-content"] {
+  background:white;color:#222;border:1px solid #ccc;padding:8px;
+}
+.alert.alert-success {
+  color:rgb(60,118,61);background:rgb(223,240,216);
+  border:1px solid rgb(214,233,198);text-shadow:0 1px 0 rgb(255,255,255);
+}
+.alert.alert-success li,.alert.alert-success a {
+  text-shadow:0 1px 0 rgba(255,255,255,.55);
+}
+.wysiwyg,.wysiwyg iframe{background:white;border:1px solid #999;width:660px}
+</style>
+<div id="body">
+  <div id="header">
+    <div><a href="#home"><img alt="Codeforces" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></a></div>
+    <div class="lang-chooser"><a href="#account">Synthetic</a></div>
+  </div>
+  <div id="page"><div id="content"><div id="pageContent">Mock public profile</div></div></div>
+</div>
+<div id="facebox"><div class="popup"><div class="content">
+  <form class="send-talk-form">
+    <div class="talk-content">
+      <div id="history-text-content-101" style="background-color:white;color:rgb(34,34,34);border:1px solid rgb(204,204,204)">
+        <div class="ttypography">
+          <p>First synthetic message <span id="authored-fg" style="color:rgb(200,20,20)">authored ink</span>
+            <span id="authored-bg" style="background-color:rgb(200,190,20);color:black">highlight</span></p>
+          <code style="font-style:italic">inline example</code>
+        </div>
+      </div>
+      <div id="history-text-content-102"><p>Second synthetic message</p></div>
+    </div>
+    <div class="wysiwyg"><ul class="toolbar" style="background:#eee"><li class="bold">B</li><li class="active">I</li></ul><iframe id="composer" title="synthetic editor"></iframe><iframe id="preview" title="synthetic preview" srcdoc="<body style=&quot;background:white;color:black&quot;>Preview</body>"></iframe></div>
+    <div id="rules" class="alert alert-success">
+      <ul><li>Rule with <strong>emphasis</strong> and <a href="#rule">link</a></li></ul>
+    </div>
+  </form>
+  <div id="history-text-content-non-message" style="background:white;color:black">Non-message lookalike</div>
+</div></div></div>
+<div class="talk-content"><div id="history-text-content-outside">Outside the modal</div></div>
+<div class="wysiwyg"><iframe id="outside-editor" title="unrelated editor"></iframe></div><div class="alert alert-success" id="outside-rules"><ul><li>Outside alert <a href="#other">link</a></li></ul></div>
+<output>WAIT</output>
+<script>
+(async() => {
+  const out=document.querySelector('output'), q=s=>document.querySelector(s), css=e=>getComputedStyle(e);
+  let count=0;
+  const assert=(test,msg)=>{if(!test)throw Error(msg);count++};
+  const bg=e=>css(e).backgroundColor, fg=e=>css(e).color, shadow=e=>css(e).textShadow;
+  const root=document.documentElement;
+  const h1=q('#history-text-content-101'),h2=q('#history-text-content-102'),outside=q('#history-text-content-outside');
+  const unrelated=q('#history-text-content-non-message'), rules=q('#rules'), outerRules=q('#outside-rules');
+  const af=q('#authored-fg'), ab=q('#authored-bg'), composer=q('#composer'), facebox=q('#facebox'), panel=q('#facebox .content');
+  const originalMarkup=h1.innerHTML, originalInline=h1.getAttribute('style'), rulesMarkup=rules.innerHTML;
+  const ruleNodes=[rules,...rules.querySelectorAll('*')], outerNodes=[outerRules,...outerRules.querySelectorAll('*')];
+  const oldShadow=ruleNodes.map(shadow), outsideShadow=outerNodes.map(shadow);
+  const oldRuleBackground=bg(rules),oldRuleColor=fg(rules),oldRuleDisplay=css(rules.querySelector('li')).display;
+  const oldGeometry=facebox.getBoundingClientRect();
+  const preview=q('#preview'), outsideEditor=q('#outside-editor');
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,30));
+  const write=f=>{
+    const d=f.contentDocument;d.open();
+    d.write('<!doctype html><head><title>Local draft</title></head><body style="background:white;color:black;border:1px solid white"><p>Exact draft <b>format</b> <span style="color:rgb(200,20,20)">authored ink</span></p></body>');
+    d.close();return d.body.innerHTML;
+  };
+  let draftMarkup=write(composer);
+  const outsideMarkup=write(outsideEditor);
+  const locationMock = new URL("https://codeforces.com/profile/synthetic");
+  const forPage=(location,document)=>THEME_SCRIPT;
+  const skin=forPage(locationMock,document);
+  const bundle=CSS_LITERAL;
+  const width=WIDTH_LITERAL;
+  const checkAuthors=()=>{
+    assert(h1.innerHTML===originalMarkup&&h1.getAttribute('style')===originalInline,'history source content and inline wrapper untouched');
+    assert(fg(af)==='rgb(200, 20, 20)','authored ink preserved');
+    assert(bg(ab)==='rgb(200, 190, 20)'&&fg(ab)==='rgb(0, 0, 0)','authored highlight and ink preserved');
+    assert(rules.innerHTML===rulesMarkup&&css(rules.querySelector('li')).display===oldRuleDisplay,'rules markup/list unchanged');
+    assert(composer.contentDocument.body.innerHTML===draftMarkup,'editor draft markup unchanged');
+  };
+  const checkIsolation=()=>{
+    assert(bg(outside)==='rgb(255, 255, 255)'&&fg(outside)==='rgb(34, 34, 34)','outside message history unchanged');
+    assert(bg(unrelated)==='rgb(255, 255, 255)'&&fg(unrelated)==='rgb(0, 0, 0)','other facebox content not captured');
+    assert(outerNodes.every((n,i)=>shadow(n)===outsideShadow[i]),'outside success alert shadows unchanged');
+    assert(bg(outsideEditor.contentDocument.body)==='rgb(255, 255, 255)'&&outsideEditor.contentDocument.body.innerHTML===outsideMarkup,'unrelated editor iframe unchanged');
+    assert(!outsideEditor.contentDocument.head.querySelector('style[data-cr-editor-style]'),'no unrelated editor CSS');
+    assert(bg(preview.contentDocument.body)==='rgb(255, 255, 255)','srcdoc preview untouched');
+  };
+  const checkFlatRules=()=>ruleNodes.forEach(n=>assert(shadow(n)==='none','rules shadow remains on '+n.tagName));
+  const checkNativeHistory=()=>{
+    for(const h of [h1,h2]){
+      assert(bg(h)==='rgb(255, 255, 255)','native history paper restored');
+      assert(fg(h)==='rgb(34, 34, 34)','native history ink restored');
+      assert(css(h).borderTopColor==='rgb(204, 204, 204)','native history border restored');
+    }
+  };
+  const checkHeader=()=>{
+    assert(q('#header .cr-brand')?.textContent==='Codeforces','reduced native site header unchanged');
+    assert(document.querySelectorAll('#header .cr-brand').length===1,'no duplicate reduced logo');
+    assert(css(q('#header .fx-native-logo')).display==='none'&&!q('#header .fx-prep'),'no expanded artwork added');
+  };
+  const checkGeometry=()=>{
+    const r=facebox.getBoundingClientRect(), p=panel.getBoundingClientRect();
+    if(width<=960){
+      assert(r.left>=-1&&r.right<=width+1,'mobile dialogue fits viewport: '+Math.round(r.left)+'..'+Math.round(r.right)+' vs '+width);
+      assert(p.width<=r.width+1,'content not wider than mobile dialogue');
+      if(panel.scrollWidth>panel.clientWidth+1){
+        assert(css(panel).overflowX==='auto'||css(panel).overflowX==='scroll','fixed-width native form scrollable');
+        panel.scrollLeft=panel.scrollWidth;assert(panel.scrollLeft>0,'rightmost form accessible');panel.scrollLeft=0;
+      }else{
+        assert(panel.scrollWidth<=panel.clientWidth+1,'native form fits without clipping');
+        assert(panel.clientWidth>0,'native form visible');
+      }
+    }else{
+      assert(Math.abs(r.width-oldGeometry.width)<=1,'desktop dialogue width unchanged');
+      assert(Math.abs(r.left-oldGeometry.left)<=1,'desktop dialogue position unchanged');
+      assert(css(facebox).transform==='none','desktop no forced centering');
+      assert(panel.clientWidth>0,'desktop form visible');
+    }
+  };
+  try { await pause();
+    assert(window.innerWidth===width,'actual iframe viewport width');
+    assert(ruleNodes.every(n=>shadow(n)!=='none'),'native shadow fixture active');
+    checkNativeHistory();checkIsolation();
+    skin(bundle,'dark','amber');await pause();
+    for(const h of [h1,h2]){
+      assert(bg(h)==='rgb(25, 27, 30)','dark message history paper');
+      assert(fg(h)==='rgb(216, 218, 222)','dark message history ink');
+      assert(css(h).borderTopColor==='rgb(48, 51, 56)','dark message history border');
+      assert(fg(h.querySelector('p'))==='rgb(216, 218, 222)','unformatted text inherits readable ink');
+    }
+    const late=document.createElement('div');late.id='history-text-content-103';late.style.background='white';late.textContent='Late synthetic message';
+    q('#facebox .talk-content').append(late);
+    assert(bg(late)==='rgb(25, 27, 30)'&&fg(late)==='rgb(216, 218, 222)','late history themed automatically');
+    checkFlatRules();checkAuthors();checkIsolation();checkHeader();checkGeometry();
+    assert(bg(rules)===oldRuleBackground&&fg(rules)===oldRuleColor,'rules retain native green palette');
+    const paper='rgb(25, 27, 30)',ink='rgb(216, 218, 222)';
+    assert(bg(composer)===paper,'editor outer dark');
+    assert(bg(composer.contentDocument.body)===paper,'editor iframe paper dark');
+    assert(fg(composer.contentDocument.body)===ink,'editor iframe ink dark');
+    assert(fg(composer.contentDocument.querySelector('span'))==='rgb(200, 20, 20)','editor authored color preserved');
+    assert(composer.contentDocument.head.querySelectorAll('style[data-cr-editor-style]').length===1,'one stylesheet in editor head');
+    assert(bg(q('.send-talk-form .toolbar'))==='rgb(32, 35, 40)','native toolbar dark');
+    assert(css(q('.send-talk-form .toolbar li')).filter!=='none','native toolbar sprites adapted');
+    draftMarkup=write(composer);await pause();
+    assert(bg(composer.contentDocument.body)===paper&&composer.contentDocument.body.innerHTML===draftMarkup,'rewritten editor re-themed without draft mutation');
+    const lateEditor=document.createElement('iframe');q('.send-talk-form div.wysiwyg').append(lateEditor);
+    const lateMarkup=write(lateEditor);await pause();
+    assert(bg(lateEditor.contentDocument.body)===paper&&lateEditor.contentDocument.body.innerHTML===lateMarkup,'late native editor themed without mutation');
+    skin(bundle,'light','mint');await pause();
+    checkNativeHistory();checkAuthors();checkFlatRules();checkIsolation();checkHeader();checkGeometry();
+    assert(bg(rules)===oldRuleBackground&&fg(rules)===oldRuleColor,'light rules retain native positive palette');
+    assert(bg(composer)==='rgb(255, 255, 255)'&&bg(composer.contentDocument.body)==='rgb(255, 255, 255)','light native editor restored');
+    assert(fg(composer.contentDocument.body)==='rgb(0, 0, 0)','light native editor ink restored');
+    assert(!composer.contentDocument.head.querySelector('style[data-cr-editor-style]')&&!lateEditor.contentDocument.head.querySelector('style[data-cr-editor-style]'),'light removes injected styles');
+    skin(bundle,'dark','steel');await pause();
+    assert(bg(h1)===paper&&shadow(rules)==='none','dark returns without mutation');
+    assert(bg(composer.contentDocument.body)===paper&&composer.contentDocument.head.querySelectorAll('style[data-cr-editor-style]').length===1,'dark editor restores one stylesheet');
+    delete root.dataset.fluxTheme;await pause();
+    checkNativeHistory();checkAuthors();checkIsolation();
+    assert(ruleNodes.every((n,i)=>shadow(n)===oldShadow[i]),'theme absent restores original rules shadows');
+    assert(bg(rules)===oldRuleBackground&&fg(rules)===oldRuleColor,'theme absent native palette');
+    assert(bg(composer.contentDocument.body)==='rgb(255, 255, 255)'&&!composer.contentDocument.head.querySelector('style[data-cr-editor-style]'),'theme absent restores original editor');
+    assert(lateEditor.contentDocument.body.innerHTML===lateMarkup&&!lateEditor.contentDocument.head.querySelector('style[data-cr-editor-style]'),'late editor restored without draft mutation');
+    out.textContent='PASS '+count;
+  }catch(e){out.textContent='FAIL '+e.message;}
+})();
+</script>

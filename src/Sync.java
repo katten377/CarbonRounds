@@ -176,20 +176,28 @@ public class Sync extends JobService {
                 if(request.cancelled())return;
                 long last=p.getLong("attempt",0), now=System.currentTimeMillis();
                 if(now>=last && now-last<2500)return;
-                p.edit().putLong("attempt",now).apply();
-                conn=(HttpURLConnection)new URL(URL).openConnection();
-                if(!request.attach(conn))return;
-                conn.setInstanceFollowRedirects(false);
-                conn.setConnectTimeout(12000);
-                conn.setReadTimeout(18000);
-                conn.setRequestProperty("User-Agent","CarbonRounds/1.0.2 Android");
-                checkHTTP(conn);
-                JSONArray rows=read(conn.getInputStream());
+                JSONArray rows;
+                try(ApiRate.Lease lease=ApiRate.acquire(c,true,request::cancelled)){
+                    // A busy gate or a server cooldown does not invalidate
+                    // the existing contest cache or mark it offline.
+                    if(lease==null||request.cancelled())return;
+                    p.edit().putLong("attempt",System.currentTimeMillis()).apply();
+                    try {
+                        conn=ApiRate.open(URL,12000,18000);
+                        if(!request.attach(conn)||request.cancelled())return;
+                        ApiRate.checkHTTP(conn,lease);
+                        rows=read(conn.getInputStream());
+                    }catch(Exception unavailable){
+                        if(!request.cancelled())lease.failed(unavailable);
+                        throw unavailable;
+                    }finally{
+                        if(conn!=null){request.detach(conn);conn.disconnect();conn=null;}
+                    }
+                }
                 synchronized(request) {
                     if(request.cancelled())return;
                     saveSchedule(p,rows.toString(),System.currentTimeMillis());
                 }
-                request.detach(conn);conn.disconnect();conn=null;
                 // The cache and its alarms must move forward together even if the
                 // subsequent registration request is canceled or fails.
                 try{Wake.refresh(c);}catch(RuntimeException e){android.util.Log.w("CarbonRounds","Reminder refresh failed",e);}

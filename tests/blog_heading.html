@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src about:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<output>NOT RUN</output>
+<script>
+const forPage=(location,document)=>THEME_SCRIPT;
+const css=CSS_LITERAL, result=document.querySelector('output');let checks=0;
+function ok(value,message){checks++;if(!value)throw Error(message);}
+try{
+ for(const width of [320,392,768,1280]){
+  const frame=document.createElement('iframe');frame.width=width;frame.height=820;document.body.append(frame);
+  const d=frame.contentDocument,w=frame.contentWindow,url=new URL('https://codeforces.com/blog/greateric?locale=ru');
+  d.head.innerHTML='<base href="https://codeforces.com/"><style>body{background:white;color:black}</style>';
+  d.body.innerHTML=`<div id="body"><div id="header"><a href="/"><img alt="Codeforces" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E"></a><div class="lang-chooser">RU | EN</div></div><div class="menu-box"><ul><li>Home</li></ul></div><div id="page"><div id="pageContent">
+   <div style="margin-top:0em"><div><h3><a id="native" href="/blog/greateric" style="text-decoration:none;color:black !important;">Блог пользователя greateric</a></h3></div></div>
+   <div><div><h3><a id="foreign" href="https://example.invalid/blog/greateric" style="color:black !important">Foreign</a></h3></div></div>
+   <div><div><h3><a id="other" href="/blog/other" style="color:black !important">Other</a></h3></div></div>
+   <div class="topic"><div class="ttypography"><h3><a id="authored" href="/blog/greateric" style="color:black !important">Author's deliberate black</a></h3><p id="red" style="color:rgb(200,20,20)">Author's red</p></div></div>
+   </div></div></div>`;
+  const node=id=>d.getElementById(id),native=node('native'),original=native.getAttribute('style'),color=e=>w.getComputedStyle(e).color;
+  const unrelated=['foreign','other','authored','red'].map(id=>[node(id),node(id).getAttribute('style')]);
+  const untouched=()=>unrelated.every(([el,style])=>el.getAttribute('style')===style);
+  const originalBlack=()=>color(native)==='rgb(0, 0, 0)'&&native.getAttribute('style')===original;
+  const darkInk=(el=native)=>color(el)==='rgb(216, 218, 222)'&&el.style.getPropertyPriority('color')==='important';
+  const apply=(mode,accent='amber',loc=url)=>forPage(loc,d)(css,mode,accent);
+  ok(originalBlack(),'native baseline');apply('dark');ok(darkInk(),'dark heading contrast');
+  const applied=native.getAttribute('style');apply('dark');ok(darkInk()&&native.getAttribute('style')===applied,'commit/finish repeat idempotent');
+  ok(d.querySelectorAll('#carbon-rounds-css').length===1,'one stylesheet');ok(d.querySelectorAll('.cr-brand').length===1&&d.querySelector('.cr-brand').textContent==='Codeforces','reduced site header unchanged');
+  ok(!d.querySelector('.fx-prep,.cc-prep'),'motivation unchanged');ok(untouched(),'foreign and authored styles untouched');
+  apply('dark','mint');ok(darkInk(),'dark accent change');apply('light');ok(originalBlack(),'light exact restore');apply('light');ok(originalBlack(),'light repeat restore');
+  url.pathname='/blog/Greateric/page/2';url.search='?locale=en';apply('dark');ok(darkInk(),'pagination / handle case');
+  native.style.setProperty('margin-left','7px');apply('light');ok(color(native)==='rgb(0, 0, 0)'&&native.style.getPropertyPriority('color')==='important','restore original priority');ok(native.style.marginLeft==='7px'&&native.style.textDecoration==='none','concurrent unrelated style retained');
+  apply('dark');ok(darkInk(),'reapply after unrelated mutation');native.style.setProperty('color','red','important');apply('dark');ok(color(native)==='rgb(255, 0, 0)','external nonblack retained on repeat');apply('light');ok(color(native)==='rgb(255, 0, 0)'&&native.style.marginLeft==='7px','external nonblack retained on restore');
+  native.setAttribute('style',original);apply('dark');ok(darkInk(),'fresh native black recolored');native.setAttribute('style',original);apply('dark');ok(darkInk(),'native black rewritten by site recolored');
+  url.pathname='/blog/entry/123';apply('dark');ok(originalBlack(),'nonlisting navigation restores previous owned inline style');apply('dark');ok(originalBlack(),'entry page not targeted');url.pathname='/profile/greateric';apply('dark');ok(originalBlack(),'profile not targeted');
+  url.pathname='/blog/greateric';apply('dark');ok(darkInk(),'return listing');const replacement=native.cloneNode(true);replacement.setAttribute('style',original);native.replaceWith(replacement);apply('dark');ok(darkInk(replacement),'fresh replacement heading after reinjection');ok(native.getAttribute('style')===original,'detached previous heading restored');apply('light');ok(color(replacement)==='rgb(0, 0, 0)'&&replacement.getAttribute('style')===original,'replacement light exact restore');
+  apply('dark','amber',new URL('https://example.invalid/blog/greateric'));ok(replacement.getAttribute('style')===original,'foreign origin not touched');ok(untouched(),'all authored and foreign link inline styles unchanged');
+  frame.remove();
+ }
+ result.textContent='PASS '+checks;
+}catch(e){result.textContent='FAIL '+checks+' '+e.message;}
+</script>

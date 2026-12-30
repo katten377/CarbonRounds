@@ -78,7 +78,7 @@ public actor ContestAPI {
             self.lastAttempt = clock.now
             var request = URLRequest(url: Self.endpoint)
             request.setValue("application/json", forHTTPHeaderField: "Accept")
-            request.setValue("CarbonRounds/1.0.2 iOS", forHTTPHeaderField: "User-Agent")
+            request.setValue("CarbonRounds/1.0.3 iOS", forHTTPHeaderField: "User-Agent")
             let limit = 32 * 1024 * 1024
             if testTransport {
                 let (data, response) = try await session.data(for: request)

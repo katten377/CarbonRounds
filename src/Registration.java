@@ -41,7 +41,7 @@ final class Registration {
             if(!request.attach(conn))return;
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(5000);conn.setReadTimeout(7000);
-            conn.setRequestProperty("User-Agent","CarbonRounds/1.0.2 Android");
+            conn.setRequestProperty("User-Agent","CarbonRounds/1.0.3 Android");
             Sync.checkHTTP(conn);
             String body=Sync.readText(conn.getInputStream(),2*1024*1024);
             long now=System.currentTimeMillis();
