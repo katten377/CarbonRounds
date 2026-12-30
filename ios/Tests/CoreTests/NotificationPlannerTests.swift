@@ -107,6 +107,18 @@ final class NotificationPlannerTests: XCTestCase {
         XCTAssertEqual(plan.first?.fireDate, date(2027, 10, 3, 2, 45, zone: zone))
     }
 
+    func testHalfHourDSTOverlapChoosesEarlierInstant() {
+        let zone = "Australia/Lord_Howe"
+        let now = date(2027, 4, 4, 0, zone: zone)
+        let round = contest(1, date(2027, 4, 4, 19, zone: zone))
+        let settings = AppSettings(reminderMinutes: [30], digestHour: 1, digestMinute: 45)
+        let plan = NotificationPlanner.makePlan(contests: [round], settings: settings,
+                                                 now: now, calendar: calendar(zone))
+        XCTAssertEqual(plan.count, 2)
+        // 01:45 occurs twice: UTC+11 first, then UTC+10:30.
+        XCTAssertEqual(plan.first?.fireDate, date(2027, 4, 3, 14, 45, zone: "UTC"))
+    }
+
     func testLargestConfiguredOffsetSetKeepsNearestSixty() {
         let now = date()
         let start = date(2027, 1, 2, 0)

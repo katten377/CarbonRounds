@@ -45,29 +45,39 @@ public enum NotificationPlanner {
                                      date.year ?? 0, date.month ?? 0, date.day ?? 0)
     }
 
-    /// Match Android's LocalDateTime.atZone: shift a nonexistent civil time
-    /// by the actual gap length, including half-hour transitions. Foundation's
-    /// .nextTime alone chooses the first existing instant instead (e.g. 03:00).
+    /// Match Android's LocalDateTime.atZone: choose the earlier instant in an
+    /// overlap and shift a nonexistent civil time by the actual gap length.
+    /// Calendar.nextTime may skip the entire day on a half-hour DST transition.
     private static func digestFire(day: Date, hour: Int, minute: Int, calendar: Calendar) -> Date? {
-        guard let first = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day,
-                                        matchingPolicy: .nextTime, repeatedTimePolicy: .first,
-                                        direction: .forward),
-              calendar.isDate(first, inSameDayAs: day) else { return nil }
         let zone = calendar.timeZone
-        let gap = zone.secondsFromGMT(for: first) - zone.secondsFromGMT(for: first.addingTimeInterval(-1))
-        if gap > 0 {
-            let actual = calendar.component(.hour, from: first) * 3600
-                + calendar.component(.minute, from: first) * 60 + calendar.component(.second, from: first)
-            let requested = hour * 3600 + minute * 60
-            let gapStart = actual - gap
-            if requested >= gapStart && requested < actual {
-                let shifted = first.addingTimeInterval(TimeInterval(requested - gapStart))
-                return calendar.isDate(shifted, inSameDayAs: day) ? shifted : nil
+        var civil = Calendar(identifier: .gregorian)
+        civil.timeZone = zone
+        var components = civil.dateComponents([.year, .month, .day], from: day)
+        components.hour = hour
+        components.minute = minute
+        components.second = 0
+        // Interpret the requested wall-clock fields on a fixed-offset timeline.
+        civil.timeZone = TimeZone(secondsFromGMT: 0)!
+        guard let wall = civil.date(from: components) else { return nil }
+        // Sample both sides of the local day to capture the offsets before and
+        // after any civil-time transition, including sub-hour changes.
+        let offsets = Set([-2, -1, 0, 1, 2].map { dayOffset in
+            zone.secondsFromGMT(for: wall.addingTimeInterval(TimeInterval(dayOffset) * 86_400))
+        })
+        var best: (fire: Date, shift: Int)?
+        for offset in offsets {
+            let fire = wall.addingTimeInterval(-TimeInterval(offset))
+            // Rendering this instant in the real zone moves the wall clock by
+            // exactly the difference between the assumed and effective offsets.
+            let shift = zone.secondsFromGMT(for: fire) - offset
+            guard shift >= 0, calendar.isDate(fire, inSameDayAs: day) else { continue }
+            if let current = best {
+                guard shift < current.shift || (shift == current.shift && fire < current.fire) else { continue }
             }
+            best = (fire, shift)
         }
-        return first
+        return best?.fire
     }
-
 
     /// Creates only future, one-shot notifications, never a repeating empty digest.
     /// No retroactive catch-up alerts: iOS may have already delivered a notification while
